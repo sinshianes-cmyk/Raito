@@ -45,6 +45,7 @@ import raito.novel.source.NovelSourceManager
 import raito.novel.source.ireader.IReaderHostServices
 import raito.novel.update.LnPluginUpdateChecker
 import raito.novel.update.LnPluginUpdateNotifier
+import raito.presentation.category.CategoryActions
 import raito.presentation.details.MangaEntryCoverViewModel
 import raito.presentation.library.MangaLibraryAdapter
 import raito.presentation.library.NovelLibraryAdapter
@@ -107,6 +108,7 @@ interface RaitoGraph {
     val refreshTrackerLibrary: RefreshTrackerLibrary
     val kitsuEntryIdCopies: KitsuEntryIdCopies // Kitsu heals every copy of a Yokai-restored row
     val raitoLibraryPreferences: RaitoLibraryPreferences
+    val categoryActions: CategoryActions // the library tabs' long-press menu edits, hides and deletes a category
     val raitoSourcePreferences: RaitoSourcePreferences
     val suggestionsPreferences: SuggestionsPreferences // Services switches the Browse suggestions row
     val suggestionsRepository: SuggestionsRepository

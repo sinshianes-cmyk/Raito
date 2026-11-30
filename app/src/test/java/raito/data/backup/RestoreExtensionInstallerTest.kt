@@ -34,6 +34,8 @@ class RestoreExtensionInstallerTest {
         pluginRepos = mockk(),
         extensionManager = mockk(),
         pluginInstaller = pluginInstaller,
+        sourcePreferences = mockk(relaxed = true),
+        raitoSourcePreferences = mockk(relaxed = true),
     )
 
     @Test

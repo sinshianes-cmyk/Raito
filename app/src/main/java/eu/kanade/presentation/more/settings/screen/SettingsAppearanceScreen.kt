@@ -21,8 +21,11 @@ import eu.kanade.domain.ui.model.TimeFormat
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
+import eu.kanade.presentation.more.settings.screen.appearance.ScreensOrderScreen
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
+import eu.kanade.presentation.more.settings.widget.PreviewDrawing
+import eu.kanade.presentation.more.settings.widget.previewBlock
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.system.toast
 import kotlin.time.Clock
@@ -46,66 +49,14 @@ object SettingsAppearanceScreen : SearchableSettings {
         val context = LocalContext.current
         val uiPreferences = remember { context.appGraph.uiPreferences }
 
-        // RK: the old Display and Interface groups mixed navigation, formats and system toggles, so
-        // their rows are redistributed into groups that each hold one kind of setting
-        val display = getDisplayGroup(uiPreferences = uiPreferences).preferenceItems
-        val interfaceItems = getInterfaceGroup(uiPreferences = uiPreferences).preferenceItems
-        val all = display + interfaceItems
-        // resolved up front: stringResource is composable, so it cannot run inside a plain local function
-        val titleOf = listOf(
-            MR.strings.pref_screens_order,
-            MR.strings.pref_nav_labels,
-            MR.strings.pref_bar_blur,
-            MR.strings.pref_nav_legacy,
-            MR.strings.pref_combined_recents_tab,
-            MR.strings.pref_show_updates_tab,
-            MR.strings.pref_show_history_tab,
-            MR.strings.pref_show_continue_button,
-            MR.strings.pref_recent_shortcuts,
-            MR.strings.pref_app_language,
-            MR.strings.pref_date_format,
-            MR.strings.pref_time_format,
-            MR.strings.pref_relative_format,
-        ).associateWith { stringResource(it) }
-        fun pick(vararg titles: StringResource) = titles.mapNotNull { res ->
-            all.firstOrNull { it.title == titleOf[res] }
-        }
-        val navigation = pick(
-            MR.strings.pref_screens_order,
-            MR.strings.pref_nav_labels,
-            MR.strings.pref_bar_blur,
-            MR.strings.pref_nav_legacy,
-            MR.strings.pref_combined_recents_tab,
-            MR.strings.pref_show_updates_tab,
-            MR.strings.pref_show_history_tab,
-            MR.strings.pref_show_continue_button,
-            MR.strings.pref_recent_shortcuts,
-        )
-        val language = pick(
-            MR.strings.pref_app_language,
-            MR.strings.pref_date_format,
-            MR.strings.pref_time_format,
-            MR.strings.pref_relative_format,
-        )
-        val placed = (navigation + language).toSet()
-        val system = all.filter { it !in placed }
-
+        // RK: DropSauce's Appearance layout: Theme, list, Details, Main screen, then Privacy. Raito's own
+        // rows (date and time formats, tablet mode) follow the Theme group in a group of their own.
         return listOf(
             getThemeGroup(uiPreferences = uiPreferences),
-            Preference.PreferenceGroup(title = stringResource(MR.strings.pref_category_navigation), preferenceItems = navigation),
-            getLibraryListGroup(), // RK: DropSauce's "manga list" group
-            Preference.PreferenceGroup(
-                title = stringResource(MR.strings.pref_category_details),
-                preferenceItems = listOf(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = uiPreferences.collapseDescription,
-                        title = stringResource(MR.strings.pref_collapse_description),
-                        subtitle = stringResource(MR.strings.pref_collapse_description_summary),
-                    ),
-                ),
-            ),
-            Preference.PreferenceGroup(title = stringResource(MR.strings.pref_category_language_formats), preferenceItems = language),
-            Preference.PreferenceGroup(title = stringResource(MR.strings.pref_category_interface), preferenceItems = system),
+            getLibraryListGroup(),
+            getDetailsGroup(uiPreferences = uiPreferences),
+            getMainScreenGroup(uiPreferences = uiPreferences),
+            getFormatsGroup(uiPreferences = uiPreferences),
             getPrivacyGroup(),
         )
     }
@@ -115,6 +66,8 @@ object SettingsAppearanceScreen : SearchableSettings {
     private fun getLibraryListGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
         val libraryPreferences = remember { context.appGraph.libraryPreferences }
+        val raitoLibraryPreferences = remember { context.appGraph.raitoLibraryPreferences }
+        val uiPreferences = remember { context.appGraph.uiPreferences }
         val auto = stringResource(MR.strings.label_auto)
         val columnsText: @Composable (Int) -> String = { if (it == 0) auto else it.toString() }
         return Preference.PreferenceGroup(
@@ -135,6 +88,7 @@ object SettingsAppearanceScreen : SearchableSettings {
                             stringResource(MR.strings.action_display_cover_only_grid),
                     ),
                     title = stringResource(MR.strings.action_display_mode),
+                    preview = ::libraryModePreview,
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     preference = libraryPreferences.portraitColumns,
@@ -166,6 +120,22 @@ object SettingsAppearanceScreen : SearchableSettings {
                     preference = libraryPreferences.languageBadge,
                     title = stringResource(MR.strings.action_display_language_badge),
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = raitoLibraryPreferences.progressBadge,
+                    entries = raito.domain.library.LibraryProgressMode.entries
+                        .associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.action_display_progress_badge),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.quickFilters,
+                    title = stringResource(MR.strings.pref_quick_filters),
+                    subtitle = stringResource(MR.strings.pref_quick_filters_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.listCheckpoint,
+                    title = stringResource(MR.strings.pref_list_checkpoint),
+                    subtitle = stringResource(MR.strings.pref_list_checkpoint_summary),
+                ),
             ),
         )
     }
@@ -173,9 +143,18 @@ object SettingsAppearanceScreen : SearchableSettings {
     @Composable
     private fun getPrivacyGroup(): Preference.PreferenceGroup {
         val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val securityPreferences = remember { context.appGraph.securityPreferences }
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_privacy_short),
             preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = securityPreferences.secureScreen,
+                    entries = eu.kanade.tachiyomi.core.security.SecurityPreferences.SecureScreenMode.entries
+                        .associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.secure_screen),
+                    subtitle = stringResource(MR.strings.secure_screen_summary),
+                ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_category_security),
                     subtitle = stringResource(MR.strings.pref_privacy_link_summary),
@@ -191,6 +170,7 @@ object SettingsAppearanceScreen : SearchableSettings {
         uiPreferences: UiPreferences,
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
+        val navigator = LocalNavigator.currentOrThrow // RK
 
         val themeModePref = uiPreferences.themeMode
         val themeMode by themeModePref.collectAsState()
@@ -224,19 +204,14 @@ object SettingsAppearanceScreen : SearchableSettings {
                         AppThemePreferenceWidget(
                             value = appTheme,
                             amoled = amoled,
-                            onItemClick = { appThemePref.set(it) },
+                            onItemClick = {
+                                appThemePref.set(it)
+                                // RK: the theme-matched app icon follows the theme
+                                eu.kanade.tachiyomi.util.system.AppIconManager.apply(context, uiPreferences.appIcon.get(), it)
+                            },
                         )
                     }
                 },
-                // RK -->
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.appDisplaySize,
-                    entries = AppDisplaySize.entries.associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_app_display_size),
-                    subtitle = null,
-                    segmented = true,
-                ),
-                // RK <--
                 Preference.PreferenceItem.SwitchPreference(
                     preference = amoledPref,
                     title = stringResource(MR.strings.pref_dark_theme_pure_black),
@@ -245,6 +220,37 @@ object SettingsAppearanceScreen : SearchableSettings {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
                         true
                     },
+                ),
+                // RK -->
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appIcon,
+                    entries = eu.kanade.domain.ui.model.AppIcon.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_app_icon),
+                    onValueChanged = {
+                        eu.kanade.tachiyomi.util.system.AppIconManager.apply(context, it, appTheme)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_app_language),
+                    onClick = { navigator.push(AppLanguageScreen()) },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appDisplaySize,
+                    entries = AppDisplaySize.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_app_display_size),
+                    subtitle = null,
+                    segmented = true,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.hapticFeedback,
+                    title = stringResource(MR.strings.pref_haptic_feedback),
+                    subtitle = stringResource(MR.strings.pref_haptic_feedback_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.hideStatusBar,
+                    title = stringResource(MR.strings.pref_hide_status_bar),
+                    subtitle = stringResource(MR.strings.pref_hide_status_bar_summary),
                 ),
                 // RK -->
                 Preference.PreferenceItem.SwitchPreference(
@@ -263,130 +269,44 @@ object SettingsAppearanceScreen : SearchableSettings {
         )
     }
 
-    // RK -->
+    // RK --> DropSauce's Details group
     @Composable
-    private fun getInterfaceGroup(
-        uiPreferences: UiPreferences,
-    ): Preference.PreferenceGroup {
+    private fun getDetailsGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_category_interface),
+            title = stringResource(MR.strings.pref_category_details),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.hapticFeedback,
-                    title = stringResource(MR.strings.pref_haptic_feedback),
-                    subtitle = stringResource(MR.strings.pref_haptic_feedback_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.hideStatusBar,
-                    title = stringResource(MR.strings.pref_hide_status_bar),
-                    subtitle = stringResource(MR.strings.pref_hide_status_bar_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.barBlur,
-                    title = stringResource(MR.strings.pref_bar_blur),
-                    subtitle = stringResource(MR.strings.pref_bar_blur_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.navLegacy,
-                    title = stringResource(MR.strings.pref_nav_legacy),
-                    subtitle = stringResource(MR.strings.pref_nav_legacy_summary),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.navLabels,
-                    title = stringResource(MR.strings.pref_nav_labels),
-                    subtitle = stringResource(MR.strings.pref_nav_labels_summary),
-                ),
-                // RK -->
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.recentShortcuts,
-                    title = stringResource(MR.strings.pref_recent_shortcuts),
-                    subtitle = stringResource(MR.strings.pref_recent_shortcuts_summary),
-                ),
-                // RK <--
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.exitConfirmation,
-                    title = stringResource(MR.strings.pref_exit_confirmation),
-                    subtitle = stringResource(MR.strings.pref_exit_confirmation_summary),
-                ),
-            ),
-        )
-    }
-    // RK <--
-
-    @Composable
-    private fun getDisplayGroup(
-        uiPreferences: UiPreferences,
-    ): Preference.PreferenceGroup {
-        val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
-        val locale = LocalLocale.current
-        val is24HourSystem = rememberIs24HourSystem()
-
-        val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime() }
-
-        val dateFormat by uiPreferences.dateFormat.collectAsState()
-        val combinedRecents by uiPreferences.combinedRecentsTab.collectAsState() // RK
-        val formattedDateNow = remember(dateFormat) {
-            UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
-        }
-
-        // RK: the combined Recents tab's seed reads and writes this surface's own keys.
-        val sourcePreferences = remember { context.appGraph.raitoSourcePreferences }
-
-        return Preference.PreferenceGroup(
-            title = stringResource(MR.strings.pref_category_display),
-            preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_app_language),
-                    onClick = { navigator.push(AppLanguageScreen()) },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.tabletUiMode,
-                    entries = TabletUiMode.entries
-                        .associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.pref_tablet_ui_mode),
-                    onValueChanged = {
-                        context.toast(MR.strings.requires_app_restart)
-                        true
-                    },
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.dateFormat,
-                    entries = DateFormats
-                        .associateWith {
-                            val formattedDate = UiPreferences.dateFormat(it, locale.platformLocale).format(now)
-                            "${it.ifEmpty { stringResource(MR.strings.label_default) }} ($formattedDate)"
-                        },
-                    title = stringResource(MR.strings.pref_date_format),
-                ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = uiPreferences.timeFormat,
-                    entries = TimeFormat.entries
-                        .associateWith {
-                            val formattedTime = UiPreferences.timeFormat(
-                                it,
-                                locale.platformLocale,
-                                is24HourSystem,
-                            ).format(now)
-                            "${stringResource(it.titleRes)} ($formattedTime)"
-                        },
-                    title = stringResource(MR.strings.pref_time_format),
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.relativeTime,
-                    title = stringResource(MR.strings.pref_relative_format),
-                    subtitle = stringResource(
-                        MR.strings.pref_relative_format_summary,
-                        stringResource(MR.strings.relative_time_today),
-                        formattedDateNow,
-                    ),
+                    preference = uiPreferences.collapseDescription,
+                    title = stringResource(MR.strings.pref_collapse_description),
+                    subtitle = stringResource(MR.strings.pref_collapse_description_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
                 ),
-                // RK --> Updates and History as one Recents tab. Turning it on hands the combined
-                // surface the filter Updates was using, once, so the feed does not quietly widen.
+            ),
+        )
+    }
+
+    // DropSauce's Main screen group: what the navigation shows and how it behaves
+    @Composable
+    private fun getMainScreenGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val navigator = LocalNavigator.currentOrThrow
+        val combinedRecents by uiPreferences.combinedRecentsTab.collectAsState()
+        // the combined Recents tab's seed reads and writes this surface's own keys
+        val sourcePreferences = remember { context.appGraph.raitoSourcePreferences }
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_main_screen),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_screens_order),
+                    subtitle = stringResource(MR.strings.pref_screens_order_summary),
+                    onClick = { navigator.push(ScreensOrderScreen()) },
+                ),
+                // Updates and History as one Recents tab. Turning it on hands the combined surface the
+                // filter Updates was using, once, so the feed does not quietly widen.
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.combinedRecentsTab,
                     title = stringResource(MR.strings.pref_combined_recents_tab),
@@ -395,16 +315,6 @@ object SettingsAppearanceScreen : SearchableSettings {
                         if (enabled) sourcePreferences.seedRecentsSurfaceFromUpdates()
                         true
                     },
-                ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.showContinueButton,
-                    title = stringResource(MR.strings.pref_show_continue_button),
-                    subtitle = stringResource(MR.strings.pref_show_continue_button_summary),
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_screens_order),
-                    subtitle = stringResource(MR.strings.pref_screens_order_summary),
-                    onClick = { navigator.push(eu.kanade.presentation.more.settings.screen.appearance.ScreensOrderScreen()) },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.showUpdatesTab,
@@ -416,11 +326,134 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_show_history_tab),
                     visible = !combinedRecents,
                 ),
-                // RK <--
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showContinueButton,
+                    title = stringResource(MR.strings.pref_show_continue_button),
+                    subtitle = stringResource(MR.strings.pref_show_continue_button_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.navLabels,
+                    title = stringResource(MR.strings.pref_nav_labels),
+                    subtitle = stringResource(MR.strings.pref_nav_labels_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.navLegacy,
+                    title = stringResource(MR.strings.pref_nav_legacy),
+                    subtitle = stringResource(MR.strings.pref_nav_legacy_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.barBlur,
+                    title = stringResource(MR.strings.pref_bar_blur),
+                    subtitle = stringResource(MR.strings.pref_bar_blur_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.navPinned,
+                    title = stringResource(MR.strings.pref_nav_pinned),
+                    subtitle = stringResource(MR.strings.pref_nav_pinned_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.exitConfirmation,
+                    title = stringResource(MR.strings.pref_exit_confirmation),
+                    subtitle = stringResource(MR.strings.pref_exit_confirmation_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.recentShortcuts,
+                    title = stringResource(MR.strings.pref_recent_shortcuts),
+                    subtitle = stringResource(MR.strings.pref_recent_shortcuts_summary),
+                ),
             ),
         )
     }
+
+    // Raito's own display rows, which DropSauce has no group for
+    @Composable
+    private fun getFormatsGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val locale = LocalLocale.current
+        val is24HourSystem = rememberIs24HourSystem()
+        val now = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).toJavaLocalDateTime() }
+        val dateFormat by uiPreferences.dateFormat.collectAsState()
+        val formattedDateNow = remember(dateFormat) {
+            UiPreferences.dateFormat(dateFormat, locale.platformLocale).format(now)
+        }
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_language_formats),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.tabletUiMode,
+                    entries = TabletUiMode.entries.associateWith { stringResource(it.titleRes) },
+                    title = stringResource(MR.strings.pref_tablet_ui_mode),
+                    onValueChanged = {
+                        context.toast(MR.strings.requires_app_restart)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.dateFormat,
+                    entries = DateFormats.associateWith {
+                        val formattedDate = UiPreferences.dateFormat(it, locale.platformLocale).format(now)
+                        "${it.ifEmpty { stringResource(MR.strings.label_default) }} ($formattedDate)"
+                    },
+                    title = stringResource(MR.strings.pref_date_format),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.timeFormat,
+                    entries = TimeFormat.entries.associateWith {
+                        val formattedTime = UiPreferences.timeFormat(it, locale.platformLocale, is24HourSystem).format(now)
+                        "${stringResource(it.titleRes)} ($formattedTime)"
+                    },
+                    title = stringResource(MR.strings.pref_time_format),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.relativeTime,
+                    title = stringResource(MR.strings.pref_relative_format),
+                    subtitle = stringResource(
+                        MR.strings.pref_relative_format_summary,
+                        stringResource(MR.strings.relative_time_today),
+                        formattedDateNow,
+                    ),
+                ),
+            ),
+        )
+    }
+    // RK <--
 }
+
+// RK --> DropSauce's list-mode drawings: covers as blocks, text as bars (it draws four modes, Raito has five)
+private fun libraryModePreview(mode: tachiyomi.domain.library.model.LibraryDisplayMode): PreviewDrawing = { palette ->
+    val cover = palette.accent.copy(alpha = 0.75f)
+    val line = palette.page
+    val faint = palette.page.copy(alpha = palette.page.alpha * 0.6f)
+    when (mode) {
+        tachiyomi.domain.library.model.LibraryDisplayMode.List -> repeat(4) { i ->
+            val y = 0.15f + i * 0.19f
+            previewBlock(cover, 0.14f, y, 0.15f, 0.13f)
+            previewBlock(line, 0.36f, y + 0.04f, 0.48f, 0.05f)
+        }
+        tachiyomi.domain.library.model.LibraryDisplayMode.ComfortableGrid -> repeat(4) { i ->
+            val x = 0.14f + (i % 2) * 0.39f
+            val y = 0.12f + (i / 2) * 0.41f
+            previewBlock(cover, x, y, 0.33f, 0.27f)
+            previewBlock(line, x, y + 0.3f, 0.24f, 0.04f)
+        }
+        tachiyomi.domain.library.model.LibraryDisplayMode.ComfortableGridPanorama -> repeat(3) { i ->
+            val y = 0.12f + i * 0.28f
+            previewBlock(cover, 0.14f, y, 0.72f, 0.16f)
+            previewBlock(faint, 0.14f, y + 0.18f, 0.4f, 0.04f)
+        }
+        tachiyomi.domain.library.model.LibraryDisplayMode.CompactGrid -> repeat(4) { i ->
+            val x = 0.14f + (i % 2) * 0.39f
+            val y = 0.12f + (i / 2) * 0.41f
+            previewBlock(cover, x, y, 0.33f, 0.36f)
+            previewBlock(line, x + 0.03f, y + 0.26f, 0.2f, 0.04f)
+        }
+        tachiyomi.domain.library.model.LibraryDisplayMode.CoverOnlyGrid -> repeat(4) { i ->
+            previewBlock(cover, 0.14f + (i % 2) * 0.39f, 0.12f + (i / 2) * 0.4f, 0.33f, 0.36f)
+        }
+    }
+}
+// RK <--
 
 private val DateFormats = listOf(
     "", // Default

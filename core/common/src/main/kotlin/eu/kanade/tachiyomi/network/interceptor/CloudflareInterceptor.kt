@@ -250,7 +250,10 @@ class CloudflareInterceptor(
         //     window it arms only when the separate background switch is on.
         //     It is null until the solver arms, and is the only thing the outcome is read from.
         val solve = AtomicReference<TurnstileSolver.Solve?>()
-        val solverWanted = networkPreferences.enableTurnstileSolver.get()
+        // A request tagged by [solveCloudflare] is the person asking for the solve, so it arms the solver
+        // whatever the preference says.
+        val solverWanted = networkPreferences.enableTurnstileSolver.get() ||
+            originalRequest.tag(ForceTurnstileSolve::class.java) != null
 
         executor.execute {
             webview = createWebView(originalRequest)
@@ -489,3 +492,24 @@ fun Throwable.cloudflareBlockedUrl(): String? =
         .filterIsInstance<CloudflareBypassIOException>()
         .firstOrNull()
         ?.url
+
+/** Tag on a request whose Cloudflare challenge must be pressed through automatically; see [solveCloudflare]. */
+object ForceTurnstileSolve
+
+/**
+ * Solves the Cloudflare challenge on [url] without opening a page: a request to it goes through the
+ * app's client with the solver forced on, so the hidden WebView loads the challenge, presses the
+ * checkbox and leaves the clearance cookie in the shared jar. Answers whether the page then loaded
+ * without a challenge, so the caller can re-run what failed.
+ */
+suspend fun eu.kanade.tachiyomi.network.NetworkHelper.solveCloudflare(url: String): Boolean {
+    val request = runCatching {
+        Request.Builder().url(url).tag(ForceTurnstileSolve::class.java, ForceTurnstileSolve).build()
+    }.getOrNull() ?: return false
+    return try {
+        client.newCall(request).execute().use { !isCloudflareChallenge(it.headers.toList()) }
+    } catch (e: IOException) {
+        logcat(LogPriority.WARN, e) { "Cloudflare solve failed for $url" }
+        false
+    }
+}

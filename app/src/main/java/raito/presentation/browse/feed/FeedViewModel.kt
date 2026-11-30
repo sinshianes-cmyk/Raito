@@ -245,6 +245,20 @@ class FeedViewModel(
         startFilling(entries)
     }
 
+    // RK --> DropSauce's "Clear feed": drops every source row, after a confirmation
+    fun confirmClear() {
+        mutableState.update { it.copy(dialog = FeedDialog.Clear) }
+    }
+
+    fun clearFeed() {
+        val feedIds = state.value.entries.map { it.feedId }
+        viewModelScope.launchIO {
+            feedIds.forEach { feedRepository.delete(it) }
+            mutableState.update { it.copy(dialog = null) }
+        }
+    }
+    // RK <--
+
     fun dismissDialog() = mutableState.update { it.copy(dialog = null) }
 }
 
@@ -281,6 +295,7 @@ sealed interface FeedDialog {
     ) : FeedDialog
     data class Remove(val entry: FeedEntry) : FeedDialog
     data object TooManyRows : FeedDialog
+    data object Clear : FeedDialog // RK
 }
 
 /** Applies a row transform to the entries wrapping them, keeping each entry's own fields. */

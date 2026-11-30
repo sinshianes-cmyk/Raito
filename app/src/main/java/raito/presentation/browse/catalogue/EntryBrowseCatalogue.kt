@@ -29,6 +29,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.materialsymbols.rounded.VerifiedUser
 import raito.presentation.browse.EntryBrowseGridCell
 import raito.presentation.browse.EntryCellHaptics
 import raito.presentation.browse.EntryGestures
@@ -58,6 +59,9 @@ fun EntryBrowseCatalogue(
     snackbarHostState: SnackbarHostState,
     contentPadding: PaddingValues,
     onWebViewClick: (challengeUrl: String?) -> Unit,
+    // RK: solves the Cloudflare check in place; null where the screen has no way to.
+    onSolveClick: ((challengeUrl: String) -> Unit)? = null,
+    solving: Boolean = false,
     onHelpClick: () -> Unit,
     gestures: EntryGestures<EntryBrowseRow>,
     onLocalSourceHelpClick: (() -> Unit)? = null,
@@ -75,19 +79,24 @@ fun EntryBrowseCatalogue(
     // already on screen; an empty listing routes the same error through the empty state below.
     LaunchedEffect(errorState) {
         if (rows.itemCount > 0 && errorState is LoadState.Error) {
+            val solvable = challengeUrl != null && onSolveClick != null
             val result = snackbarHostState.showSnackbar(
                 message = with(context) { errorState.error.sourceFailureMessage },
-                actionLabel = context.stringResource(MR.strings.action_retry),
+                // RK: a Cloudflare block offers the solve first, which re-runs the load itself
+                actionLabel = context.stringResource(
+                    if (solvable) MR.strings.action_solve_cloudflare else MR.strings.action_retry,
+                ),
                 duration = SnackbarDuration.Indefinite,
             )
             when (result) {
                 SnackbarResult.Dismissed -> snackbarHostState.currentSnackbarData?.dismiss()
-                SnackbarResult.ActionPerformed -> rows.retry()
+                SnackbarResult.ActionPerformed ->
+                    if (solvable) onSolveClick?.invoke(challengeUrl!!) else rows.retry()
             }
         }
     }
 
-    if (rows.itemCount == 0 && rows.loadState.refresh is LoadState.Loading) {
+    if (solving || (rows.itemCount == 0 && rows.loadState.refresh is LoadState.Loading)) {
         LoadingScreen(Modifier.padding(contentPadding))
         return
     }
@@ -100,7 +109,15 @@ fun EntryBrowseCatalogue(
                 ?: stringResource(MR.strings.no_results_found),
             actions = onLocalSourceHelpClick?.let {
                 listOf(EmptyScreenAction(MR.strings.local_source_help_guide, HelpIcon, it))
-            } ?: listOf(
+            } ?: listOfNotNull(
+                // RK: the check is pressed through in the background; no page to open and solve by hand
+                if (challengeUrl != null && onSolveClick != null) {
+                    EmptyScreenAction(MR.strings.action_solve_cloudflare, MaterialSymbols.Rounded.VerifiedUser) {
+                        onSolveClick(challengeUrl)
+                    }
+                } else {
+                    null
+                },
                 EmptyScreenAction(MR.strings.action_retry, MaterialSymbols.Rounded.Refresh, rows::refresh),
                 EmptyScreenAction(MR.strings.action_open_in_web_view, MaterialSymbols.Rounded.Public) {
                     onWebViewClick(challengeUrl)

@@ -67,6 +67,10 @@ class SourcePreferences(
     // RK: off silences the extension-update notification; the Browse badge still counts them
     val notifyExtensionUpdates: Preference<Boolean> = preferenceStore.getBoolean("notify_extension_updates", true)
 
+    // RK: install pending updates by themselves; only applies to the Shizuku and Private installers, which
+    // can install without a prompt
+    val autoUpdateExtensions: Preference<Boolean> = preferenceStore.getBoolean("auto_update_extensions", false)
+
     val extensionUpdatesCount: Preference<Int> = preferenceStore.getInt("ext_updates_count", 0)
 
     val trustedExtensions: Preference<Set<String>> = preferenceStore.getStringSet(

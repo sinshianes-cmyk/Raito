@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
+import raito.data.extension.SandboxMigrator
 import tachiyomi.core.common.util.lang.launchIO
 import kotlin.time.Duration.Companion.seconds
 
@@ -44,6 +45,7 @@ class ExtensionsViewModel(
     getExtensions: GetExtensionsByType,
     // RK: the shared Extensions list tells "no stores added" from "the stores returned nothing".
     getExtensionStoreCount: GetExtensionStoreCountAsFlow,
+    private val sandboxMigrator: SandboxMigrator,
 ) : ViewModel() {
 
     // RK -->
@@ -84,6 +86,16 @@ class ExtensionsViewModel(
     init {
         viewModelScope.launchIO { findAvailableExtensions() }
     }
+
+    // RK --> uninstall and migrate: every system-installed extension moves into the sandbox, one at a time
+    val migrationState: StateFlow<SandboxMigrator.State?> = sandboxMigrator.state
+
+    fun startSandboxMigration() = sandboxMigrator.start()
+
+    fun cancelSandboxMigration() = sandboxMigrator.cancel()
+
+    fun dismissSandboxMigration() = sandboxMigrator.dismiss()
+    // RK <--
 
     fun installExtension(extension: Extension.Available) {
         viewModelScope.launchIO {

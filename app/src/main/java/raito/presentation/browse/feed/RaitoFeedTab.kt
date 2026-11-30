@@ -105,6 +105,16 @@ fun Screen.raitoFeedTab(): TabContent {
                     icon = MaterialSymbols.Rounded.SelectAll,
                     onClick = selection::start,
                 ).takeIf { state.entries.isNotEmpty() },
+                // RK --> DropSauce's feed overflow: update, then clear
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.action_update_feed),
+                    onClick = model::refresh,
+                ).takeIf { state.entries.isNotEmpty() },
+                AppBar.OverflowAction(
+                    title = stringResource(MR.strings.action_clear_feed),
+                    onClick = model::confirmClear,
+                ).takeIf { state.entries.isNotEmpty() },
+                // RK <--
             )
         },
         content = { contentPadding, _ ->
@@ -236,5 +246,6 @@ private fun FeedDialogs(dialog: FeedDialog?, model: FeedViewModel) {
             onRemove = { model.remove(dialog.entry) },
         )
         FeedDialog.TooManyRows -> FeedFullDialog(onDismissRequest = model::dismissDialog)
+        FeedDialog.Clear -> FeedClearDialog(onDismissRequest = model::dismissDialog, onClear = model::clearFeed) // RK
     }
 }

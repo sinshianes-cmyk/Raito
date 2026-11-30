@@ -301,7 +301,7 @@ object SettingsMainScreen : Screen() {
         ),
         Item(
             paletteKey = "services",
-            titleRes = MR.strings.pref_category_browse, // RK: "Browse and sources", which holds source settings
+            titleRes = MR.strings.label_extensions, // RK: DropSauce's Extensions, which also holds the source settings
             subtitleRes = MR.strings.pref_browse_summary,
             icon = MaterialSymbols.Rounded.Explore,
             screen = SettingsBrowseScreen,

@@ -21,6 +21,7 @@ import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
 import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.materialsymbols.rounded.Share
 import mihon.icons.materialsymbols.roundedfilled.Visibility
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
@@ -164,6 +165,17 @@ fun EntryToolbar(
                             ),
                         )
                     }
+                    // RK --> DropSauce shows Share as a toolbar icon (ifRoom) right after Download
+                    if (onClickShare != null) {
+                        add(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.action_share),
+                                icon = MaterialSymbols.Rounded.Share,
+                                onClick = onClickShare,
+                            ),
+                        )
+                    }
+                    // RK <--
                     add(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_filter),
@@ -220,14 +232,6 @@ fun EntryToolbar(
                             onClick = onClickEditNotes,
                         ),
                     )
-                    if (onClickShare != null) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_share),
-                                onClick = onClickShare,
-                            ),
-                        )
-                    }
                     if (onClickMetadataViewer != null) {
                         add(
                             AppBar.OverflowAction(

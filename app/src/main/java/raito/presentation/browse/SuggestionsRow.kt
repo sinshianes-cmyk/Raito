@@ -30,9 +30,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.materialsymbols.rounded.Settings
 import raito.domain.recommendation.RelatedMangaCandidate
 import raito.domain.suggestions.SuggestionsState
 import tachiyomi.i18n.MR
@@ -54,6 +60,7 @@ fun SuggestionsRow(
     onClick: (RelatedMangaCandidate) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onSettings: (() -> Unit)? = null, // RK: DropSauce's suggestions menu also opens its settings
 ) {
     Column(modifier) {
         Row(
@@ -65,6 +72,16 @@ fun SuggestionsRow(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
+            // RK --> settings sits before the refresh button, as DropSauce's menu lists it after update
+            if (onSettings != null) {
+                androidx.compose.material3.IconButton(onClick = onSettings) {
+                    Icon(
+                        MaterialSymbols.Rounded.Settings,
+                        contentDescription = stringResource(MR.strings.action_settings),
+                    )
+                }
+            }
+            // RK <--
             if (state.loading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(14.dp))
@@ -78,6 +95,16 @@ fun SuggestionsRow(
             }
         }
         val items = state.items
+        val context = LocalContext.current
+        // Every cover is requested as soon as the list lands, not as each tile scrolls into view, so
+        // the ones off screen are already cached when the carousel reaches them.
+        LaunchedEffect(items) {
+            val loader = SingletonImageLoader.get(context)
+            items.forEach { c ->
+                val url = c.manga.thumbnail_url ?: return@forEach
+                loader.enqueue(ImageRequest.Builder(context).data(url).build())
+            }
+        }
         when {
             items.isNotEmpty() || state.loading -> {
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -110,7 +137,10 @@ fun SuggestionsRow(
                             ) {
                                 if (candidate != null) {
                                     AsyncImage(
-                                        model = candidate.manga.thumbnail_url,
+                                        model = ImageRequest.Builder(context)
+                                            .data(candidate.manga.thumbnail_url)
+                                            .crossfade(true)
+                                            .build(),
                                         contentDescription = candidate.manga.title,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize(),

@@ -97,6 +97,8 @@ fun ReaderAppBars(
     // RK -->
     bottomButtons: List<ReaderBottomButton>,
     onClickChapterList: () -> Unit,
+    onClickPages: (() -> Unit)? = null, // RK
+    onClickSavePage: (() -> Unit)? = null, // RK
     keepScreenOn: Boolean,
     onClickKeepScreenOn: () -> Unit,
     onClickTextSize: (() -> Unit)?,
@@ -317,6 +319,8 @@ fun ReaderAppBars(
                     onClickSettings = onClickSettings,
                     // RK -->
                     onClickChapterList = onClickChapterList,
+                    onClickPages = onClickPages, // RK
+                    onClickSavePage = onClickSavePage, // RK
                     onClickWebView = onOpenInWebView,
                     onClickBrowser = onOpenInBrowser,
                     onClickShare = onShare,

@@ -3,6 +3,19 @@ package eu.kanade.presentation.more.settings.screen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.lifecycleScope
+import eu.kanade.domain.base.BasePreferences
+import eu.kanade.presentation.components.AlertDialog
+import eu.kanade.tachiyomi.ui.home.HomeScreen
+import eu.kanade.tachiyomi.util.system.isShizukuInstalled
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -26,7 +39,7 @@ object SettingsBrowseScreen : SearchableSettings {
 
     @ReadOnlyComposable
     @Composable
-    override fun getTitleRes() = MR.strings.pref_category_browse // RK: it now holds the source settings
+    override fun getTitleRes() = MR.strings.label_extensions // RK: DropSauce's Extensions screen, merged with Browse's source settings
 
     @Composable
     override fun getPreferences(): List<Preference> {
@@ -63,76 +76,104 @@ object SettingsBrowseScreen : SearchableSettings {
         // row lives with sources rather than with the app-wide look in Appearance.
         val uiPreferences = remember { context.appGraph.uiPreferences }
 
+        // RK --> DropSauce's Extensions screen: the installer choice (Private and Shizuku included) lives here,
+        // moved from Advanced, and decides whether the auto-update row can apply.
+        val uriHandler = LocalUriHandler.current
+        val extensionInstallerPref = remember { context.appGraph.basePreferences.extensionInstaller }
+        val extensionInstaller by extensionInstallerPref.collectPreferenceAsState()
+        val trustExtension = remember { context.appGraph.trustExtension }
+        var shizukuMissing by rememberSaveable { mutableStateOf(false) }
+        if (shizukuMissing) {
+            val dismiss = { shizukuMissing = false }
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(text = stringResource(MR.strings.ext_installer_shizuku)) },
+                text = { Text(text = stringResource(MR.strings.ext_installer_shizuku_unavailable_dialog)) },
+                dismissButton = {
+                    TextButton(onClick = dismiss) { Text(text = stringResource(MR.strings.action_cancel)) }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            dismiss()
+                            uriHandler.openUri("https://shizuku.rikka.app/download")
+                        },
+                    ) { Text(text = stringResource(MR.strings.action_ok)) }
+                },
+            )
+        }
+        val exploreGrid by raitoSourcePreferences.exploreGrid.collectPreferenceAsState()
+        // RK <--
+
         val reposCount by getExtensionStoreCountAsFlow().collectAsState(0)
         val novelRepoUrls by novelPreferences.addedRepoUrls().changes()
             .collectAsState(novelPreferences.addedRepoUrls().get())
 
         return listOfNotNull(
+            // RK --> DropSauce's Catalog group: open the catalog, stores, and how extensions are installed
             Preference.PreferenceGroup(
-                title = stringResource(MR.strings.label_sources),
+                title = stringResource(MR.strings.pref_extensions_catalog),
                 preferenceItems = listOf(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = sourcePreferences.hideInLibraryItems,
-                        title = stringResource(MR.strings.pref_hide_in_library_items),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_manage_extensions),
+                        subtitle = stringResource(MR.strings.pref_manage_extensions_summary),
+                        onClick = {
+                            navigator.popUntilRoot()
+                            // the activity's scope, because this screen's own is gone once it is popped
+                            (context as? FragmentActivity)?.lifecycleScope?.launch {
+                                HomeScreen.openTab(HomeScreen.Tab.Browse(toExtensions = true))
+                            }
+                        },
                     ),
-                    // RK -->
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = sourcePreferences.notifyExtensionUpdates,
-                        title = stringResource(MR.strings.pref_notify_extension_updates),
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = raitoSourcePreferences.hideSourceLatestButton,
-                        title = stringResource(MR.strings.pref_hide_source_latest_button),
-                        subtitle = stringResource(MR.strings.pref_hide_source_latest_button_summary),
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = raitoSourcePreferences.defaultListingLatest,
-                        title = stringResource(MR.strings.pref_default_listing_latest),
-                        subtitle = stringResource(MR.strings.pref_default_listing_latest_summary),
-                    ),
-                    Preference.PreferenceItem.SliderPreference(
-                        preference = uiPreferences.previewsRowCount,
-                        valueRange = 0..10,
-                        title = stringResource(MR.strings.pref_previews_row_count),
-                        subtitle = stringResource(MR.strings.pref_previews_row_count_summary),
-                    ),
-                    // RK <--
-                    // RK --> one Repos screen for extension stores and LN plugin repos, so one count of both
+                    // one Repos screen for extension stores and LN plugin repos, so one count of both
                     Preference.PreferenceItem.TextPreference(
                         title = stringResource(MR.strings.repos),
                         subtitle = (reposCount.toInt() + novelRepoUrls.size).let {
                             pluralStringResource(MR.plurals.repo_count, it, it)
                         },
-                        onClick = {
-                            navigator.push(RepositoriesScreen())
+                        onClick = { navigator.push(RepositoriesScreen()) },
+                    ),
+                    // DropSauce's Private and Shizuku switches are two of this list's choices
+                    Preference.PreferenceItem.ListPreference(
+                        preference = extensionInstallerPref,
+                        entries = extensionInstallerPref.entries
+                            .associateWith { stringResource(it.titleRes) },
+                        title = stringResource(MR.strings.ext_installer_pref),
+                        onValueChanged = {
+                            if (it == BasePreferences.ExtensionInstaller.SHIZUKU && !context.isShizukuInstalled) {
+                                shizukuMissing = true
+                                false
+                            } else {
+                                true
+                            }
                         },
                     ),
-                    // RK <--
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.ext_revoke_trust),
+                        onClick = { trustExtension.revokeAll() },
+                    ),
                 ),
             ),
-            // RK --> the Feed tab is Raito's, and every switch here is off by default
+            // DropSauce's Appearance group. Its Chips layout has no counterpart, so the choice is Raito's
+            // grid or list, and the per-row count is the Explore page's own.
             Preference.PreferenceGroup(
-                title = stringResource(MR.strings.label_feed),
+                title = stringResource(MR.strings.pref_extensions_layout),
                 preferenceItems = listOf(
                     Preference.PreferenceItem.SwitchPreference(
-                        preference = raitoSourcePreferences.showFeedTab,
-                        title = stringResource(MR.strings.pref_show_feed_tab),
-                        subtitle = stringResource(MR.strings.pref_show_feed_tab_summary),
+                        preference = raitoSourcePreferences.exploreGrid,
+                        title = stringResource(MR.strings.pref_extensions_grid),
+                        subtitle = stringResource(MR.strings.pref_extensions_grid_summary),
                     ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = raitoSourcePreferences.feedTabInFront,
-                        title = stringResource(MR.strings.pref_feed_tab_first),
-                        subtitle = stringResource(MR.strings.pref_feed_tab_first_summary),
-                        visible = showFeedTab,
-                    ),
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = raitoSourcePreferences.hideInLibraryFeedItems,
-                        title = stringResource(MR.strings.pref_hide_in_library_items),
-                        visible = showFeedTab,
+                    Preference.PreferenceItem.ListPreference(
+                        preference = raitoSourcePreferences.exploreGridColumns,
+                        entries = listOf(3, 4, 5).associateWith { it.toString() },
+                        title = stringResource(MR.strings.pref_extensions_per_row),
+                        visible = exploreGrid,
                     ),
                 ),
             ),
-            // RK <--
+            // DropSauce's Filter group, merged with Raito's content warnings: "Show extensions" is the
+            // allowed-warnings list, and the default browse sort is the Latest-first switch.
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.pref_category_extensions),
                 preferenceItems = listOf(
@@ -178,13 +219,13 @@ object SettingsBrowseScreen : SearchableSettings {
                             }
                         },
                     ),
-                    // RK: the built-in adult sources gate, in the group that decides which extensions load.
+                    // the built-in adult sources gate, in the group that decides which extensions load
                     Preference.PreferenceItem.SwitchPreference(
                         preference = exhPreferences.isHentaiEnabled(),
                         title = stringResource(MR.strings.pref_enable_adult_sources),
                         subtitle = stringResource(MR.strings.pref_enable_adult_sources_summary),
                     ),
-                    // RK --> Komikku's delegated-sources switch, beside the gate for the same subsystem
+                    // Komikku's delegated-sources switch, beside the gate for the same subsystem
                     Preference.PreferenceItem.SwitchPreference(
                         preference = delegateSourcePreferences.delegateSources(),
                         title = stringResource(MR.strings.toggle_delegated_sources),
@@ -194,15 +235,80 @@ object SettingsBrowseScreen : SearchableSettings {
                             AndroidSourceManager.DELEGATED_SOURCE_NAMES.joinToString(),
                         ),
                     ),
-                    // RK <--
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = raitoSourcePreferences.defaultListingLatest,
+                        title = stringResource(MR.strings.pref_default_listing_latest),
+                        subtitle = stringResource(MR.strings.pref_default_listing_latest_summary),
+                    ),
                     Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.content_warnings_info)),
                 ),
             ),
-            // RK --> settings owned by the app rather than by an installed extension, so they have
-            // nowhere to live on the source itself. Each row appears only while its source is on, and
-            // the group disappears entirely when neither is, which is why it is built conditionally.
-            getSourceSettingsGroup(navigator, adultSourcesEnabled, mangaDexEnabled),
+            // DropSauce's Auto update group. Notifications were already Raito's row; auto-update installs
+            // by itself only where the installer can do it silently, so it shows for Shizuku and Private.
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.pref_extensions_updates),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.notifyExtensionUpdates,
+                        title = stringResource(MR.strings.pref_notify_extension_updates),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.autoUpdateExtensions,
+                        title = stringResource(MR.strings.pref_auto_update_extensions),
+                        subtitle = stringResource(MR.strings.pref_auto_update_extensions_summary),
+                        visible = extensionInstaller == BasePreferences.ExtensionInstaller.SHIZUKU ||
+                            extensionInstaller == BasePreferences.ExtensionInstaller.PRIVATE,
+                    ),
+                ),
+            ),
+            // Raito's own source rows, which DropSauce has no group for
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.label_sources),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = sourcePreferences.hideInLibraryItems,
+                        title = stringResource(MR.strings.pref_hide_in_library_items),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = raitoSourcePreferences.hideSourceLatestButton,
+                        title = stringResource(MR.strings.pref_hide_source_latest_button),
+                        subtitle = stringResource(MR.strings.pref_hide_source_latest_button_summary),
+                    ),
+                    // page previews are a source capability, so the row lives with sources
+                    Preference.PreferenceItem.SliderPreference(
+                        preference = uiPreferences.previewsRowCount,
+                        valueRange = 0..10,
+                        title = stringResource(MR.strings.pref_previews_row_count),
+                        subtitle = stringResource(MR.strings.pref_previews_row_count_summary),
+                    ),
+                ),
+            ),
+            // the Feed tab is Raito's, and every switch here is off by default
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.label_feed),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = raitoSourcePreferences.showFeedTab,
+                        title = stringResource(MR.strings.pref_show_feed_tab),
+                        subtitle = stringResource(MR.strings.pref_show_feed_tab_summary),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = raitoSourcePreferences.feedTabInFront,
+                        title = stringResource(MR.strings.pref_feed_tab_first),
+                        subtitle = stringResource(MR.strings.pref_feed_tab_first_summary),
+                        visible = showFeedTab,
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = raitoSourcePreferences.hideInLibraryFeedItems,
+                        title = stringResource(MR.strings.pref_hide_in_library_items),
+                        visible = showFeedTab,
+                    ),
+                ),
+            ),
             // RK <--
+            // settings owned by the app rather than by an installed extension; the group disappears
+            // entirely when neither source is on, which is why it is built conditionally
+            getSourceSettingsGroup(navigator, adultSourcesEnabled, mangaDexEnabled),
             // RK: Recommendations moved to Services, next to Suggestions and Tracking
         )
     }

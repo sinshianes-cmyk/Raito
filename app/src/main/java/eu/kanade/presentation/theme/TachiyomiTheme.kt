@@ -39,6 +39,7 @@ import eu.kanade.presentation.theme.colorscheme.RikkaColorScheme
 import eu.kanade.presentation.theme.colorscheme.SakuraColorScheme
 import eu.kanade.presentation.theme.colorscheme.ShanaColorScheme
 import eu.kanade.presentation.theme.colorscheme.SkyColorScheme
+import eu.kanade.presentation.theme.colorscheme.ErzaColorScheme
 import eu.kanade.presentation.theme.colorscheme.TotoroColorScheme
 import mihon.app.di.appGraph
 import raito.presentation.theme.RaitoTypography // RK
@@ -197,4 +198,5 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.DS_SHANA to ShanaColorScheme, // RK
     AppTheme.DS_SKY to SkyColorScheme, // RK
     AppTheme.DS_TOTORO to TotoroColorScheme, // RK
+    AppTheme.DS_ERZA to ErzaColorScheme, // RK
 )

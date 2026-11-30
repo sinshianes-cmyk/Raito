@@ -111,7 +111,7 @@ class NovelBackupCreator(
                     lastRead = it.readAt.toEpochMillisOrZero(),
                     readDuration = it.readDuration,
                 )
-            }
+            }.sortedByDescending { it.lastRead }
             if (history.isNotEmpty()) {
                 backup.history = history
             }

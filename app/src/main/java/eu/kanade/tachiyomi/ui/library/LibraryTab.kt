@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState // RK
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -79,6 +80,7 @@ import raito.presentation.components.cachedAnimatedVector
 import raito.presentation.components.libraryRefreshMessage
 import raito.presentation.components.rememberIncognitoToggle
 import raito.presentation.library.LibraryBucket
+import raito.presentation.library.LibraryCheckpointPill
 import raito.presentation.library.LibraryDialog
 import raito.presentation.library.LibraryEngine
 import raito.presentation.library.LibraryScreenState
@@ -536,6 +538,13 @@ data object LibraryTab : Tab {
                             onSelect = engine::setContentType,
                             modifier = Modifier.background(chipBackground),
                         )
+                        // RK: one-tap Unread / Started / Downloaded / Completed, off in Appearance
+                        val quickFilters by remember { graph.uiPreferences.quickFilters }.collectPreferenceAsState()
+                        if (quickFilters) {
+                            raito.presentation.library.LibraryQuickFilters(
+                                modifier = Modifier.background(chipBackground),
+                            )
+                        }
                     }
                 },
                 bottomBar = {
@@ -716,6 +725,15 @@ data object LibraryTab : Tab {
                                     )
                                 }
                             }
+
+                            // RK: jump-back pill, single list only (the pager keeps a state per page)
+                            val listCheckpoint by remember { graph.uiPreferences.listCheckpoint }.collectPreferenceAsState()
+                            LibraryCheckpointPill(
+                                gridState = singleListGridState,
+                                scope = libraryContentType.name,
+                                enabled = listCheckpoint && display.raito.showAllCategories,
+                                bottomPadding = contentPadding.calculateBottomPadding(),
+                            )
 
                             RaitoLibraryHopperOverlay(
                                 settings = display.raito,

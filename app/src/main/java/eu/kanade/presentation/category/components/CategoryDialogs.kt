@@ -1,7 +1,11 @@
 package eu.kanade.presentation.category.components
 
 import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -345,7 +349,7 @@ fun ChangeCategoryDialog(
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                selection.forEach { checkbox ->
+                selection.forEachIndexed { index, checkbox ->
                     val onChange: (CheckboxState<Category>) -> Unit = {
                         val index = selection.indexOf(it)
                         if (index != -1) {
@@ -354,9 +358,22 @@ fun ChangeCategoryDialog(
                             selection = mutableList.toList()
                         }
                     }
+                    // RK --> DropSauce's option group: 16dp outer / 4dp inner corners on the page background,
+                    // 2dp apart; a lone option gets no container
+                    val count = selection.size
+                    val groupShape = RoundedCornerShape(
+                        topStart = if (index == 0) 16.dp else 4.dp,
+                        topEnd = if (index == 0) 16.dp else 4.dp,
+                        bottomStart = if (index >= count - 1) 16.dp else 4.dp,
+                        bottomEnd = if (index >= count - 1) 16.dp else 4.dp,
+                    )
+                    // RK <--
                     Row(
                         modifier = Modifier
+                            .padding(top = if (index > 0) 2.dp else 0.dp) // RK
                             .fillMaxWidth()
+                            .clip(groupShape) // RK
+                            .then(if (count > 1) Modifier.background(MaterialTheme.colorScheme.background) else Modifier) // RK
                             .clickable { onChange(checkbox) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

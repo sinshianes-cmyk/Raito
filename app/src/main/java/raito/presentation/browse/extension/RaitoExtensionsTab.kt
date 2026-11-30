@@ -122,6 +122,18 @@ fun Screen.raitoExtensionsTab(
     val totalCount by browseViewModel.totalUpdatesCount.collectAsStateWithLifecycle()
     val contentType by browseViewModel.contentType.collectAsStateWithLifecycle()
     val openRepos = { navigator.push(RepositoriesScreen()) }
+    // RK --> Uninstall and migrate: the whole run is the migrator's, this holds only the confirmation
+    var confirmMigrate by remember { mutableStateOf(false) }
+    val migrationState by extensionsViewModel.migrationState.collectAsStateWithLifecycle()
+    SandboxMigrationDialogs(
+        confirming = confirmMigrate,
+        state = migrationState,
+        onConfirm = extensionsViewModel::startSandboxMigration,
+        onDismissConfirm = { confirmMigrate = false },
+        onCancel = extensionsViewModel::cancelSandboxMigration,
+        onDismissResult = extensionsViewModel::dismissSandboxMigration,
+    )
+    // RK <--
 
     return TabContent(
         titleRes = MR.strings.label_extensions,
@@ -155,6 +167,11 @@ fun Screen.raitoExtensionsTab(
                     extensionsViewModel.reloadInstalledExtensions()
                     lnModel.reloadInstalled()
                 },
+            ),
+            // Moves every system-installed extension into the sandbox, one uninstall prompt at a time
+            AppBar.OverflowAction(
+                title = stringResource(MR.strings.action_uninstall_and_migrate),
+                onClick = { confirmMigrate = true },
             ),
         ),
         content = { contentPadding, _ ->

@@ -4,15 +4,19 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.backup.models.BackupExtension
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import mihon.domain.extension.model.ContentWarning
+import raito.domain.source.RaitoSourcePreferences
 
 @Inject
 class ExtensionBackupCreator(
     private val extensionManager: ExtensionManager,
+    private val sourcePreferences: SourcePreferences,
+    private val raitoSourcePreferences: RaitoSourcePreferences,
 ) {
 
     // Bounded, because the installed list stays silent until the extension scan finishes and an
@@ -23,6 +27,7 @@ class ExtensionBackupCreator(
         val installed = withTimeoutOrNull(INSTALLED_WAIT_MS) {
             extensionManager.loadedExtensionsFlow.first() + extensionManager.loadedNovelExtensionsFlow.first()
         }.orEmpty()
+        val pinned = sourcePreferences.pinnedSources.get() + raitoSourcePreferences.pinnedNovelSources.get()
         return installed.map { extension ->
             BackupExtension(
                 pkgName = extension.pkgName,
@@ -33,6 +38,8 @@ class ExtensionBackupCreator(
                 isNsfw = extension.contentWarning != ContentWarning.SAFE,
                 sources = extension.sources.map { it.id },
                 repoUrl = extension.store?.indexUrl.orEmpty(),
+                isPrivate = !extension.isShared,
+                pinnedSources = extension.sources.map { it.id.toString() }.filter { it in pinned },
             )
         }
     }

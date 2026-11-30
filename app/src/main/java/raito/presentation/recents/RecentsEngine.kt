@@ -465,6 +465,20 @@ class RecentsEngine(
         providers.forEach { it.removeFromHistory(all) }
     }
 
+    /**
+     * Removes a selection's read records. [all] drops every record of the selected entries, as the
+     * per-row prompt's checkbox does; otherwise only the record each row stands for goes. The
+     * selection closes with it, since the rows it held are gone.
+     */
+    fun removeHistorySelection(items: List<RecentsItem>, all: Boolean, membership: Map<EntryId, Long>) {
+        if (all) {
+            removeFromHistory(items.mapTo(HashSet()) { it.entryId }, membership)
+        } else {
+            items.forEach { removeHistoryRecord(it) }
+        }
+        clearSelection()
+    }
+
     /** Drops the one record a row stands for, which is the same action's other answer. */
     fun removeHistoryRecord(item: RecentsItem) {
         providersByType[item.entryId.contentType]?.removeHistoryRecord(item)

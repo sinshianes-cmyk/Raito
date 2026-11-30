@@ -10,6 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import mihon.app.di.appGraph
+import tachiyomi.presentation.core.util.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -79,6 +83,8 @@ class EntryGlobalSearchScreen(
             create(providers, searchQuery, scopedContentType, filter)
         }
         val state by engine.state.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        val novelsEnabled by remember { context.appGraph.raitoSourcePreferences.novelsEnabled }.collectAsState()
 
         val selection = rememberMixedBulkSelection()
         BackHandler(enabled = selection.selectionMode) { selection.clear() }
@@ -133,14 +139,18 @@ class EntryGlobalSearchScreen(
                     onReverseSelection = { selection.invert(state.visibleRows) },
                     onChangeCategoryClick = selection::add,
                     tabs = {
-                        HeaderTabRow(
-                            items = ContentType.entries,
-                            selected = state.contentType,
-                            label = ContentType::labelRes,
-                            // A flip drops the selection: the picks it would hide would still count on
-                            // the bar and reach the add.
-                            onSelect = { if (engine.setContentType(it)) selection.clear() },
-                        )
+                        // Novels off: Manga is the only type left, so there is nothing to switch.
+                        if (novelsEnabled) {
+                            HeaderTabRow(
+                                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                                items = ContentType.entries,
+                                selected = state.contentType,
+                                label = ContentType::labelRes,
+                                // A flip drops the selection: the picks it would hide would still count on
+                                // the bar and reach the add.
+                                onSelect = { if (engine.setContentType(it)) selection.clear() },
+                            )
+                        }
                     },
                 )
             },

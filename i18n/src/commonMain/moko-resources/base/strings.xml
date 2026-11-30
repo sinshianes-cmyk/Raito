@@ -401,6 +401,23 @@
     <string name="pref_exit_confirmation">Confirm before exiting</string>
     <string name="pref_recent_shortcuts">Recent manga shortcuts</string>
     <string name="pref_recent_shortcuts_summary">Show recently read manga when long-pressing the app icon. Titles are visible outside the app lock.</string>
+    <string name="pref_extensions_catalog">Catalog</string>
+    <string name="pref_manage_extensions">Manage extensions</string>
+    <string name="pref_manage_extensions_summary">Install, update and remove extensions</string>
+    <string name="pref_extensions_layout">Layout</string>
+    <string name="pref_extensions_grid">Grid layout</string>
+    <string name="pref_extensions_grid_summary">Show sources as an icon grid instead of a list</string>
+    <string name="pref_extensions_per_row">Sources per row</string>
+    <string name="pref_extensions_updates">Updates</string>
+    <string name="pref_auto_update_extensions">Update extensions automatically</string>
+    <string name="pref_auto_update_extensions_summary">Install pending updates without asking when a library check finds them</string>
+    <string name="pref_quick_filters">Quick filters</string>
+    <string name="pref_quick_filters_summary">Unread, Started, Downloaded and Completed chips under the library toolbar</string>
+    <string name="pref_list_checkpoint">Jump back to where you were</string>
+    <string name="pref_list_checkpoint_summary">Offer a button to return to your last spot in a long library list</string>
+    <string name="list_checkpoint_jump">Back to where you were</string>
+    <string name="pref_nav_pinned">Pin navigation bar</string>
+    <string name="pref_nav_pinned_summary">Off: the bar hides while scrolling down and returns when scrolling up</string>
     <string name="pref_exit_confirmation_summary">Press back twice on the first tab to close the app</string>
     <string name="pref_eye_reminder">Eye reminder</string>
     <string name="pref_eye_reminder_summary">Remind me to rest my eyes while reading</string>
@@ -536,14 +553,20 @@
     <!-- RK: the Browse settings entry, distinct from MR.strings.browse (the Browse tab's own label),
          since this screen now also holds the per-source settings that used to sit at the Settings root. -->
     <string name="pref_category_browse">Browse and sources</string>
-    <string name="pref_browse_summary">Sources, extensions, per-source settings, recommendations</string>
+    <string name="pref_browse_summary">Catalog, installer, updates, content warnings, sources and feed</string>
     <string name="pref_backup_summary">Manual &amp; automatic backups, storage space</string>
     <string name="pref_security_summary">App lock, secure screen</string>
     <string name="pref_advanced_summary">Dump crash logs, battery optimizations</string>
 
       <!-- General section -->
     <string name="pref_category_theme">Theme</string>
+    <string name="pref_category_main_screen">Main screen</string>
     <string name="pref_app_display_size">App display size</string>
+    <string name="pref_app_icon">App icon</string>
+    <string name="app_icon_default">Default</string>
+    <string name="app_icon_mono_dark">Mono dark</string>
+    <string name="app_icon_mono_light">Mono light</string>
+    <string name="app_icon_theme">Match theme</string>
     <string name="display_size_small">Small</string>
     <string name="display_size_medium">Medium</string>
     <string name="display_size_large">Large</string>
@@ -573,6 +596,7 @@
     <string name="theme_ds_sakura">Sakura</string>
     <string name="theme_ds_shana">Shana</string>
     <string name="theme_ds_sky">Sky</string>
+    <string name="theme_ds_erza">Erza</string>
     <string name="theme_ds_totoro">Totoro</string>
     <string name="theme_tealturquoise">Teal &amp; Turquoise</string>
     <string name="theme_yinyang">Yin &amp; Yang</string>
@@ -600,6 +624,8 @@
     <string name="more_previews">More previews</string>
     <string name="page_previews">Page previews</string>
     <string name="page_preview_page_go_to">Go to page</string>
+    <!-- RK: the reader's page thumbnails grid, ported from DropSauce -->
+    <string name="action_view_pages">Pages</string>
 
     <string name="pref_manage_notifications">Manage notifications</string>
     <string name="pref_app_language">App language</string>
@@ -743,7 +769,7 @@
     <string name="ext_installer_legacy">Legacy</string>
     <string name="ext_installer_packageinstaller" translatable="false">PackageInstaller</string>
     <string name="ext_installer_shizuku" translatable="false">Shizuku</string>
-    <string name="ext_installer_private" translatable="false">Private</string>
+    <string name="ext_installer_private" translatable="false">Sandbox</string>
     <string name="ext_installer_shizuku_stopped">Shizuku is not running</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Install and start Shizuku to use Shizuku as extension installer.</string>
     <string name="ext_revoke_trust">Revoke trusted unknown extensions</string>
@@ -755,6 +781,16 @@
     <string name="extensionStores">Extension stores</string>
     <!-- RK: overflow action to re-scan installed extensions and re-evaluate trust against current repos -->
     <string name="action_recheck_extensions">Re-check extensions</string>
+    <!-- RK: overflow action and dialogs that move every installed extension into the sandbox -->
+    <string name="action_uninstall_and_migrate">Uninstall and migrate</string>
+    <string name="ext_migrate_sandbox_title">Migrate to sandbox?</string>
+    <string name="ext_migrate_sandbox_message">Each installed extension is reinstalled in the app\'s sandbox from its repo, then its system copy is uninstalled, one at a time. Confirm each system prompt as it appears. Extensions with no repo listing are left as they are.</string>
+    <string name="ext_migrate_sandbox_progress">Migrating %1$d of %2$d</string>
+    <string name="ext_migrate_sandbox_installing">Installing %1$s in the sandbox…</string>
+    <string name="ext_migrate_sandbox_uninstalling">Uninstalling %1$s…</string>
+    <string name="ext_migrate_sandbox_done">Migration finished</string>
+    <string name="ext_migrate_sandbox_skipped">Left installed: %1$s</string>
+    <string name="ext_migrate_sandbox_failed">Could not install in the sandbox: %1$s</string>
     <string name="action.addExtensionStore">Add extension store</string>
     <string name="extensionStoresScreen.addStore.processing">Processing…</string>
 
@@ -1766,6 +1802,10 @@
     <!-- RK: the categories screen with its content-type chip narrowed to a library that has none. -->
     <string name="information_empty_category_filtered">No categories for this library yet. Tap the plus button to create one.</string>
     <string name="information_cloudflare_bypass_failure">Failed to bypass Cloudflare</string>
+    <string name="action_solve_cloudflare">Solve automatically</string>
+    <string name="information_cloudflare_solving">Solving the check…</string>
+    <string name="information_cloudflare_solved">Check solved</string>
+    <string name="information_cloudflare_solve_failed">Couldn\'t solve it automatically. Try Open in WebView.</string>
     <string name="information_cloudflare_help">Tap here for help with Cloudflare</string>
     <string name="information_required_plain">*required</string>
     <!-- Do not translate "WebView" -->
@@ -2079,6 +2119,13 @@
     <string name="action_reorder_feed">Reorder feed</string>
     <string name="action_done_reordering">Done reordering</string>
     <string name="feed_source_unavailable">This source is not installed. Remove the row, or install the source again.</string>
+    <!-- RK: DropSauce's feed overflow items -->
+    <string name="action_update_feed">Update</string>
+    <!-- RK: the launch popup for a new GitHub release -->
+    <string name="update_dialog_download_now">Download now</string>
+    <string name="update_dialog_dont_show_again">Don't show next time</string>
+    <string name="action_clear_feed">Clear feed</string>
+    <string name="feed_clear_confirmation">Remove every source from your feed?</string>
     <string name="feed_remove_confirmation">Remove \"%1$s\" from your feed?</string>
     <string name="feed_full">A feed holds up to %1$d rows. Remove one to add another.</string>
 

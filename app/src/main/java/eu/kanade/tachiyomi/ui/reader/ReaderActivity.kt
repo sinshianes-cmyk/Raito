@@ -112,7 +112,9 @@ import raito.presentation.reader.NO_ID
 import raito.presentation.reader.NovelReaderProvider
 import raito.presentation.reader.NovelReaderViewModel
 import raito.presentation.reader.ReaderBottomButtonsDialog
+import raito.domain.reader.pageIndex
 import raito.presentation.reader.ReaderChapterListDialog
+import raito.presentation.reader.ReaderPagesDialog
 import raito.presentation.reader.ReaderDialog
 import raito.presentation.reader.ReaderEngine
 import raito.presentation.reader.ReaderNavigatorShape
@@ -688,6 +690,20 @@ class ReaderActivity : BaseActivity() {
                 }
                 is ReaderDialog.BottomButtons -> ReaderBottomButtonsDialog(dialog.scope, onDismissRequest)
                 // RK: over the session's own chapter list, so a novel gets its chapters here too.
+                // RK --> DropSauce's pages grid: tap a thumbnail to jump to that page
+                is ReaderDialog.Pages -> {
+                    val manga = engine.viewport.value as? MangaViewport
+                    ReaderPagesDialog(
+                        onDismissRequest = onDismissRequest,
+                        pages = manga?.pages.orEmpty(),
+                        currentIndex = viewModel.state.value.position?.progress?.pageIndex,
+                        onClickPage = {
+                            onDismissRequest()
+                            manga?.jumpToPage(it)
+                        },
+                    )
+                }
+                // RK <--
                 is ReaderDialog.ChapterList -> {
                     val chapterList = engine.chapterList
                     val rows by chapterList.rows.collectAsState(emptyList())
@@ -1027,6 +1043,17 @@ class ReaderActivity : BaseActivity() {
             onClickSettings = { engine.openDialog(ReaderDialog.Settings) },
             bottomButtons = bottomButtons,
             onClickChapterList = { engine.openDialog(ReaderDialog.ChapterList) },
+            // RK: only the manga viewport has pages to grid
+            onClickSavePage = if (engine.viewport.value is MangaViewport) {
+                { saveCurrentPage() }
+            } else {
+                null
+            },
+            onClickPages = if (engine.viewport.value is MangaViewport) {
+                { engine.openDialog(ReaderDialog.Pages) }
+            } else {
+                null
+            },
             keepScreenOn = keepScreenOn,
             onClickKeepScreenOn = { engine.setKeepScreenOn(!keepScreenOn) },
             // Null where the session renders images, which is what leaves the two typography buttons
@@ -1176,6 +1203,21 @@ class ReaderActivity : BaseActivity() {
         // RK: reported through the engine's failure dialog, which offers Retry and the chapter's page;
         // its Cancel closes the reader, as this finish did.
     }
+
+    // RK --> DropSauce's save-page button: saves the page the reader is on, through the same flow as the long-press sheet
+    private fun saveCurrentPage() {
+        val manga = engine.viewport.value as? MangaViewport ?: return
+        val index = viewModel.state.value.position?.progress?.pageIndex ?: return
+        val page = manga.pages.getOrNull(index) ?: return
+        val actions = mangaProvider.pageActions(page)
+        if (readerPreferences.pageSaveAsk.get()) {
+            pendingPageSave = actions
+            pickPageSaveDir.launch(null)
+        } else {
+            actions.save()
+        }
+    }
+    // RK <--
 
     /**
      * Called from the viewer whenever a [page] is marked as active. It updates the values of the

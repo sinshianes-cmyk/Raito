@@ -34,6 +34,9 @@ sealed interface ReaderDialog {
 
     data object ChapterList : ReaderDialog
 
+    /** The page thumbnails grid; manga only, so the activity reads the pages off the manga viewport. */
+    data object Pages : ReaderDialog
+
     /**
      * Carries the capability the provider built for the long-pressed page rather than the page
      * itself, which is what keeps a manga type out of this vocabulary. It is also why the actions

@@ -99,6 +99,9 @@ internal object ExtensionLoader {
         }
     }
 
+    fun isPrivateExtensionInstalled(context: Context, pkgName: String): Boolean =
+        File(getPrivateExtensionDir(context), "$pkgName.$PRIVATE_EXTENSION_EXTENSION").isFile
+
     fun uninstallPrivateExtension(context: Context, pkgName: String) {
         File(getPrivateExtensionDir(context), "$pkgName.$PRIVATE_EXTENSION_EXTENSION").delete()
     }

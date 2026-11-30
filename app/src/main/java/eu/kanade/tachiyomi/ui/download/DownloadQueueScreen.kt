@@ -34,8 +34,10 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState // RK
+import eu.kanade.tachiyomi.ui.setting.SettingsScreen // RK
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import raito.presentation.download.DownloadQueueSortSheet
@@ -69,6 +71,7 @@ object DownloadQueueScreen : Screen() {
             is DownloadQueueState.Downloading -> queue.pending
         }
         val hasQueue = state.cards.isNotEmpty()
+        val hasFailed by screenModel.hasFailed.collectAsStateWithLifecycle() // RK
         var showSortSheet by remember { mutableStateOf(false) }
         // RK <--
 
@@ -123,9 +126,19 @@ object DownloadQueueScreen : Screen() {
                     actions = {
                         // RK: a standard sort modal (matching the library / chapter sort sheets); a sort
                         // orders chapters within each series, for both content types at once.
+                        // RK --> DropSauce order: retry failed (only when something failed), sort, cancel all, settings
                         if (hasQueue) {
                             AppBarActions(
-                                listOf(
+                                listOfNotNull(
+                                    if (hasFailed) {
+                                        AppBar.Action(
+                                            title = stringResource(MR.strings.action_retry),
+                                            icon = MaterialSymbols.Rounded.Refresh,
+                                            onClick = screenModel::retryFailed,
+                                        )
+                                    } else {
+                                        null
+                                    },
                                     AppBar.Action(
                                         title = stringResource(MR.strings.action_sort),
                                         icon = MaterialSymbols.Rounded.FilterList, // RK: opens the sort sheet
@@ -135,9 +148,14 @@ object DownloadQueueScreen : Screen() {
                                         title = stringResource(MR.strings.action_cancel_all),
                                         onClick = screenModel::cancelAll, // RK
                                     ),
+                                    AppBar.OverflowAction(
+                                        title = stringResource(MR.strings.action_settings),
+                                        onClick = { navigator.push(SettingsScreen()) },
+                                    ),
                                 ),
                             )
                         }
+                        // RK <--
                     },
                     scrollBehavior = scrollBehavior,
                 )

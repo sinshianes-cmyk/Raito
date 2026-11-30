@@ -35,7 +35,6 @@ import eu.kanade.tachiyomi.util.lang.toDateTimestampString
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.isNightlyBuildType
 import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.util.system.updaterEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,8 +42,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.simpleicons.Github
 import mihon.icons.simpleicons.SimpleIcons
 import tachiyomi.core.common.Constants
@@ -123,7 +120,7 @@ object AboutScreen : SearchableSettings {
                         }
                     }
                 },
-            ).takeIf { updaterEnabled },
+            ), // RK: always offered, the check is a plain GitHub releases lookup
             Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.whats_new),
                 onClick = { uriHandler.openUri(RELEASE_URL) },
@@ -142,7 +139,7 @@ object AboutScreen : SearchableSettings {
                     ),
                 ),
             ),
-            // RK: Raito has no socials or Discord; the site and the source repo are the whole list.
+            // RK: Raito has no socials or Discord; the source repo is the whole list.
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.pref_category_links),
                 preferenceItems = listOf(
@@ -154,14 +151,9 @@ object AboutScreen : SearchableSettings {
                             horizontalArrangement = Arrangement.Center,
                         ) {
                             LinkIcon(
-                                label = stringResource(MR.strings.website),
-                                icon = MaterialSymbols.Rounded.Public,
-                                url = Constants.URL_SITE,
-                            )
-                            LinkIcon(
                                 label = "GitHub",
                                 icon = SimpleIcons.Github,
-                                url = "https://github.com/unseensnick/Raito",
+                                url = "https://github.com/sinshianes-cmyk/Raito",
                             )
                         }
                     },

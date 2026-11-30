@@ -4,8 +4,14 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.source.interactor.GetEnabledSources
+import eu.kanade.tachiyomi.network.interceptor.cloudflareBlockedUrl
 import eu.kanade.tachiyomi.source.model.FilterList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -51,28 +57,60 @@ class SuggestionsRepository(
     private val _state = MutableStateFlow(SuggestionsState())
     val state: StateFlow<SuggestionsState> = _state
 
-    private val mutex = Mutex()
+    // Builds run in the repository's own scope, never the caller's, so leaving Browse neither strands a
+    // half-finished build nor leaves the lock held; a newer refresh cancels the one still running.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Any()
+    private var current: Job? = null
+    private var generation = 0L
     private var builtAt = 0L
+
+    // Sources that answered with a Cloudflare challenge: their finds are dropped, and they are not asked
+    // again this session, since each try costs a failed bypass.
+    private val cloudflareBlocked = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 
     /** Rebuilds when [force]d or when the last result is older than [STALE_AFTER_MS]. */
     suspend fun refresh(force: Boolean = false) {
-        if (!force && System.currentTimeMillis() - builtAt < STALE_AFTER_MS && _state.value.items.isNotEmpty()) return
-        // A second caller while one build runs would only repeat its requests.
-        if (!mutex.tryLock()) return
-        try {
+        val job: Job? = synchronized(lock) {
+            val running = current?.takeIf { it.isActive }
+            if (!force) {
+                if (running != null) return@synchronized running
+                if (System.currentTimeMillis() - builtAt < STALE_AFTER_MS && _state.value.items.isNotEmpty()) {
+                    return@synchronized null
+                }
+            }
+            // A forced refresh replaces whatever is running instead of being dropped behind it.
+            running?.cancel()
+            val gen = ++generation
             _state.update { it.copy(loading = true) }
-            val items = runCatchingCancellable { build() }.getOrDefault(emptyList())
-            builtAt = System.currentTimeMillis()
-            _state.value = SuggestionsState(items = items, loading = false)
-        } finally {
-            _state.update { it.copy(loading = false) }
-            mutex.unlock()
+            val started = scope.launch {
+                val items = runCatchingCancellable { build(gen) }.getOrDefault(emptyList())
+                synchronized(lock) {
+                    if (gen == generation) {
+                        builtAt = System.currentTimeMillis()
+                        _state.value = SuggestionsState(items = items, loading = false)
+                    }
+                }
+            }
+            started.invokeOnCompletion {
+                // Whatever way a build ends, the spinner never outlives the newest one.
+                synchronized(lock) {
+                    if (gen == generation) _state.update { it.copy(loading = false) }
+                }
+            }
+            current = started
+            started
         }
+        job?.join()
     }
 
     fun clear() {
-        builtAt = 0L
-        _state.value = SuggestionsState()
+        synchronized(lock) {
+            generation++
+            current?.cancel()
+            builtAt = 0L
+            _state.value = SuggestionsState()
+        }
     }
 
     /**
@@ -81,7 +119,7 @@ class SuggestionsRepository(
      * library weight rather than shuffled flat, a title found under several of the reader's tags ranks
      * higher, and the final order interleaves sources so one site cannot fill the row.
      */
-    private suspend fun build(): List<RelatedMangaCandidate> {
+    private suspend fun build(gen: Long): List<RelatedMangaCandidate> {
         val library = getLibraryManga.await()
         if (library.isEmpty()) return emptyList()
         val hideNsfw = preferences.hideNsfw.get()
@@ -110,7 +148,7 @@ class SuggestionsRepository(
             emptySet()
         }
         val sources = candidates
-            .filter { it.id !in adultIds }
+            .filter { it.id !in adultIds && it.id !in cloudflareBlocked }
             .shuffled()
             .take(MAX_SOURCES)
             .mapNotNull { sourceManager.get(it.id) }
@@ -120,6 +158,7 @@ class SuggestionsRepository(
         val poolLock = Mutex()
         suspend fun publish(found: List<Pair<RelatedMangaCandidate, Float>>) = poolLock.withLock {
             found.forEach { (c, w) ->
+                if (c.sourceId in cloudflareBlocked) return@forEach
                 if ((c.sourceId to c.manga.url) in ownedUrls) return@forEach
                 if (c.titleKeys().any { it in ownedKeys }) return@forEach
                 if (hideNsfw && isAdultEntry(false, null, c.manga.getGenres())) return@forEach
@@ -127,13 +166,19 @@ class SuggestionsRepository(
                 val prev = pool[key]
                 pool[key] = if (prev == null) c to w else prev.first to (prev.second + w)
             }
-            _state.update { it.copy(items = rank(pool.values.toList()), loading = true) }
+            synchronized(lock) {
+                if (gen == generation) _state.update { it.copy(items = rank(pool.values.toList()), loading = true) }
+            }
         }
 
         val semaphore = Semaphore(PARALLELISM)
-        coroutineScope {
+        // Its own scope, so a source that blocks past its timeout cannot hold the whole build (and the
+        // spinner) hostage: the build waits for a hard deadline, then moves on with what has landed.
+        val workers = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        try {
+            withTimeoutOrNull(BUILD_DEADLINE_MS) {
             sources.map { source ->
-                async(Dispatchers.IO) {
+                workers.async {
                     semaphore.withPermit {
                         withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
                             val picks = pickTags(tags.map { it.key }, tagWeight)
@@ -142,6 +187,7 @@ class SuggestionsRepository(
                                 picks.map { tag ->
                                     async {
                                         runCatchingCancellable { source.getSearchManga(1, tag, FilterList()).mangas }
+                                            .onFailure { if (it.cloudflareBlockedUrl() != null) cloudflareBlocked += source.id }
                                             .getOrDefault(emptyList())
                                             .take(PER_SEARCH)
                                             .map {
@@ -155,6 +201,7 @@ class SuggestionsRepository(
                             // A source with no usable search still lends its popular page.
                             tagged.ifEmpty {
                                 runCatchingCancellable { source.getPopularManga(1).mangas }
+                                    .onFailure { if (it.cloudflareBlockedUrl() != null) cloudflareBlocked += source.id }
                                     .getOrDefault(emptyList())
                                     .take(PER_SEARCH)
                                     .map {
@@ -163,10 +210,16 @@ class SuggestionsRepository(
                                         ) to 0.3f
                                     }
                             }
-                        }.orEmpty().let { publish(it) }
+                        }.orEmpty().let { found ->
+                            // A challenged source never contributes, even with finds from a request that got through.
+                            if (source.id in cloudflareBlocked) emptyList() else found
+                        }.let { publish(it) }
                     }
                 }
             }.awaitAll()
+            }
+        } finally {
+            workers.cancel()
         }
         return poolLock.withLock { rank(pool.values.toList()) }
     }
@@ -201,7 +254,8 @@ class SuggestionsRepository(
 
     private companion object {
         const val STALE_AFTER_MS = 6 * 60 * 60 * 1000L
-        const val SOURCE_TIMEOUT_MS = 9_000L
+        const val SOURCE_TIMEOUT_MS = 6_000L
+        const val BUILD_DEADLINE_MS = 8_000L
         const val TOP_TAGS = 8
         const val TAGS_PER_SOURCE = 3
         const val PER_SEARCH = 8

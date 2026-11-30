@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -87,7 +88,6 @@ import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isBenchmarkBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
-import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import exh.debug.DebugModeOverlay
 import kotlinx.coroutines.CancellationException
@@ -124,6 +124,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.time.Clock
@@ -397,9 +398,63 @@ class MainActivity : BaseActivity() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
 
+        // RK --> the release popup: shown on every launch while a newer GitHub release exists, until the
+        // user ticks "don't show next time" (which skips that version) or leaves for this session
+        var pendingUpdate by remember { mutableStateOf<GetApplicationRelease.Result.NewUpdate?>(null) }
+        var dismissedVersion by remember { mutableStateOf<String?>(null) }
+        pendingUpdate?.let { update ->
+            var dontShowAgain by remember(update.release.version) { mutableStateOf(false) }
+            val close = {
+                if (dontShowAgain) preferences.skippedAppUpdate.set(update.release.version)
+                dismissedVersion = update.release.version
+                pendingUpdate = null
+            }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = close,
+                title = { androidx.compose.material3.Text(stringResource(MR.strings.update_check_notification_update_available)) },
+                text = {
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.material3.Text(update.release.version)
+                        androidx.compose.foundation.layout.Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            modifier = androidx.compose.ui.Modifier
+                                .padding(top = 12.dp)
+                                .clickable { dontShowAgain = !dontShowAgain },
+                        ) {
+                            androidx.compose.material3.Checkbox(checked = dontShowAgain, onCheckedChange = { dontShowAgain = it })
+                            androidx.compose.material3.Text(stringResource(MR.strings.update_dialog_dont_show_again))
+                        }
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = close) {
+                        androidx.compose.material3.Text(stringResource(MR.strings.action_not_now))
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            close()
+                            // The existing screen downloads, then installs, the release asset
+                            navigator.push(
+                                NewUpdateScreen(
+                                    versionName = update.release.version,
+                                    changelogInfo = update.release.info,
+                                    releaseLink = update.release.releaseLink,
+                                    downloadLink = update.release.downloadLink,
+                                ),
+                            )
+                        },
+                    ) {
+                        androidx.compose.material3.Text(stringResource(MR.strings.update_dialog_download_now))
+                    }
+                },
+            )
+        }
+        // RK <--
+
         // App updates
         LaunchedEffect(Unit) {
-            if (!updaterEnabled) return@LaunchedEffect
             var lastCheck: Long? = null
             // The app can stay open for days now, so a cold start alone rarely checks.
             // Elapsed realtime keeps counting while the device sleeps, unlike the monotonic clock.
@@ -414,15 +469,10 @@ class MainActivity : BaseActivity() {
                         if (
                             result is GetApplicationRelease.Result.NewUpdate &&
                             result.release.version != preferences.skippedAppUpdate.get() &&
+                            result.release.version != dismissedVersion && // RK: once per launch unless ignored
                             navigator.items.none { it is NewUpdateScreen }
                         ) {
-                            val updateScreen = NewUpdateScreen(
-                                versionName = result.release.version,
-                                changelogInfo = result.release.info,
-                                releaseLink = result.release.releaseLink,
-                                downloadLink = result.release.downloadLink,
-                            )
-                            navigator.push(updateScreen)
+                            pendingUpdate = result // RK: a popup instead of a full screen
                         }
                     } catch (e: CancellationException) {
                         throw e

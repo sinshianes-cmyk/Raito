@@ -6,6 +6,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.domain.ui.model.AppDisplaySize
+import eu.kanade.domain.ui.model.AppIcon
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
@@ -25,7 +26,7 @@ import tachiyomi.core.common.util.system.logcat
 @Inject
 @SingleIn(AppScope::class)
 class UiPreferences(
-    preferenceStore: PreferenceStore,
+    private val preferenceStore: PreferenceStore, // RK: listCheckpointAt reads it after construction
 ) {
 
     val appDisplaySize: Preference<AppDisplaySize> = preferenceStore.getEnum("pref_app_display_size", AppDisplaySize.MEDIUM) // RK
@@ -36,6 +37,9 @@ class UiPreferences(
         "pref_app_theme",
         AppTheme.DS_TOTORO, // RK: DropSauce's default palette
     )
+
+    // RK: which launcher icon to show; see AppIconManager
+    val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
 
     val themeDarkAmoled: Preference<Boolean> = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)
 
@@ -104,6 +108,19 @@ class UiPreferences(
     val updatesBadgeDot: Preference<Boolean> = preferenceStore.getBoolean("pref_updates_badge_dot", false)
 
     val exitConfirmation: Preference<Boolean> = preferenceStore.getBoolean("pref_exit_confirmation", false)
+
+    /** On: a row of one-tap Unread / Started / Downloaded / Completed chips under the library toolbar. */
+    val quickFilters: Preference<Boolean> = preferenceStore.getBoolean("pref_quick_filters", true)
+
+    /** On: after scrolling a long library away from where it was, a pill offers a jump back to that spot. */
+    val listCheckpoint: Preference<Boolean> = preferenceStore.getBoolean("pref_list_checkpoint", true)
+
+    /** Where a list was left, as "index:pixelOffset", per list scope. App state, so backups skip it. */
+    fun listCheckpointAt(scope: String): Preference<String> =
+        preferenceStore.getString(Preference.appStateKey("list_checkpoint_$scope"), "")
+
+    /** On: the bottom bar always stays. Off: it slides away while scrolling down and returns on scrolling up. */
+    val navPinned: Preference<Boolean> = preferenceStore.getBoolean("pref_nav_pinned", true)
     // RK <--
 
     companion object {

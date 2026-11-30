@@ -223,7 +223,7 @@ private fun TrackInfoItem(
         Box(
             modifier = Modifier
                 .padding(top = 12.dp)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(RoundedCornerShape(20.dp)) // RK: DropSauce tile corner (tile_corner)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .padding(8.dp)
                 .clip(RoundedCornerShape(6.dp)),

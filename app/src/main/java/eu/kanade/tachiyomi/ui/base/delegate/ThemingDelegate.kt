@@ -42,4 +42,5 @@ private val themeResources: Map<AppTheme, Int> = mapOf(
     AppTheme.DS_LIME to R.style.Theme_Tachiyomi_Lime,
     AppTheme.DS_AMBER to R.style.Theme_Tachiyomi_Amber,
     AppTheme.DS_SKY to R.style.Theme_Tachiyomi_Sky,
+    AppTheme.DS_ERZA to R.style.Theme_Tachiyomi_Erza,
 )

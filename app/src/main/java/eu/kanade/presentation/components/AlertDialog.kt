@@ -5,10 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -32,10 +35,11 @@ fun AlertDialog(
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     shape: Shape = DropSauceDialogShape,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    // RK: DropSauce's dialog card is the settings tile colour (surfaceContainer)
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     iconContentColor: Color = AlertDialogDefaults.iconContentColor,
     titleContentColor: Color = AlertDialogDefaults.titleContentColor,
-    textContentColor: Color = AlertDialogDefaults.textContentColor,
+    textContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant, // RK: DropSauce's dialog message colour
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     properties: DialogProperties = DialogProperties(),
 ) {
@@ -45,7 +49,16 @@ fun AlertDialog(
         modifier = modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape),
         dismissButton = dismissButton,
         icon = icon,
-        title = title,
+        // RK --> DropSauce's dialog title: 23sp semibold, between titleLarge and headlineSmall
+        title = title?.let { slot ->
+            {
+                ProvideTextStyle(
+                    MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),
+                    content = slot,
+                )
+            }
+        },
+        // RK <--
         text = text,
         shape = shape,
         containerColor = containerColor,

@@ -141,8 +141,10 @@ class MangaBackupCreator(
             val history = historyByMangaId[entry.id].orEmpty().mapNotNull { history ->
                 // A chapter removed since its history was read takes that history with it
                 val url = chapterUrlsById[history.chapterId] ?: return@mapNotNull null
-                BackupHistory(url, history.readAt.toEpochMillisOrZero(), history.readDuration)
-            }
+                // A reset row (no read time) would restore as epoch 0 in other apps, surfacing random chapters
+                val readAt = history.readAt ?: return@mapNotNull null
+                BackupHistory(url, readAt.toEpochMillisOrZero(), history.readDuration)
+            }.sortedByDescending { it.lastRead }
             if (history.isNotEmpty()) {
                 backup.history = history
             }

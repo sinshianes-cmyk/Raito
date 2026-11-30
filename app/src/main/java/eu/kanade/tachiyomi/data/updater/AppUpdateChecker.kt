@@ -42,9 +42,9 @@ class AppUpdateChecker(
 //        build that already polls the old one.
 val GITHUB_REPO: String by lazy {
     if (isNightlyBuildType) {
-        "unseensnick/Raito-preview"
+        "sinshianes-cmyk/Raito-preview"
     } else {
-        "unseensnick/Raito"
+        "sinshianes-cmyk/Raito"
     }
 }
 // RK <--

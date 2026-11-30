@@ -180,6 +180,7 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                         }
                     },
                     onRefresh = browseViewModel::refreshSuggestions,
+                    onSettings = { navigator.push(SettingsScreen(SettingsScreen.Destination.Tracking)) }, // RK: Services holds Suggestions
                 )
             }
             Row(

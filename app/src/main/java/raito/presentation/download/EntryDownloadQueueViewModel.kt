@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.shareIn
@@ -113,6 +115,23 @@ class EntryDownloadQueueViewModel(
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), DownloadQueueState.Stopped)
+
+    // RK --> DropSauce's "Retry failed" toolbar action: shown only while some chapter sits in an error state
+    val hasFailed: StateFlow<Boolean> = snapshots
+        .map { byType -> byType.values.any { snap -> snap.chapters.any { it.status == QueuedChapterStatus.ERROR } } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
+
+    /** Retry every failed chapter in both downloaders; downloadNow already retries a failed chapter. */
+    fun retryFailed() {
+        viewModelScope.launch {
+            snapshots.first().forEach { (type, snapshot) ->
+                snapshot.chapters
+                    .filter { it.status == QueuedChapterStatus.ERROR }
+                    .forEach { providers[type]?.downloadNow(it.chapterId) }
+            }
+        }
+    }
+    // RK <--
 
     /** Commit a new card order: save it, then hand each downloader its share where that changed. */
     fun reorder(cardKeysInOrder: List<String>) {

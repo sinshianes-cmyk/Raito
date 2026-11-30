@@ -23,6 +23,9 @@ sealed interface RecentsDialog {
      */
     data class RemoveHistory(val item: RecentsItem) : RecentsDialog
 
+    /** Drop the read records of the History rows [items] stand for, asked once for the whole selection. */
+    data class RemoveHistorySelection(val items: List<RecentsItem>) : RecentsDialog
+
     /** Delete the downloaded files of a selection that can span both content types, each row's chapters
      *  under the merge scope of the lane it was shown in. */
     data class DeleteDownloads(val chapters: Map<MergeScope, Set<ChapterRef>>) : RecentsDialog

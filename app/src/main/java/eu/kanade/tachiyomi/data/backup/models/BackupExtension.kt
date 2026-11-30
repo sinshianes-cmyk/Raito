@@ -16,4 +16,8 @@ class BackupExtension(
     @ProtoNumber(5) var isNsfw: Boolean = false,
     @ProtoNumber(6) var sources: List<Long> = emptyList(),
     @ProtoNumber(7) var repoUrl: String = "",
+    // Installed in the app's sandbox, so a restore installs it there too.
+    @ProtoNumber(8) var isPrivate: Boolean = false,
+    // The ids of this extension's sources the user pinned, manga and novel alike, as text.
+    @ProtoNumber(9) var pinnedSources: List<String> = emptyList(),
 )

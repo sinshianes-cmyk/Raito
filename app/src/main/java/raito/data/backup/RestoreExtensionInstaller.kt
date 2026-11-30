@@ -1,6 +1,8 @@
 package raito.data.backup
 
+import tachiyomi.core.common.preference.getAndSet
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.backup.models.BackupExtension
 import eu.kanade.tachiyomi.data.backup.models.PreferenceValue
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -11,6 +13,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.data.extension.service.ExtensionStoreService
 import mihon.domain.extension.repository.ExtensionStoreRepository
+import raito.domain.source.RaitoSourcePreferences
 import raito.novel.install.LnPluginInstaller
 import raito.novel.registry.LnRegistryEntry
 import raito.novel.registry.LnRepoRegistries
@@ -31,6 +34,8 @@ class RestoreExtensionInstaller(
     private val pluginRepos: LnRepoRegistries,
     private val extensionManager: ExtensionManager,
     private val pluginInstaller: LnPluginInstaller,
+    private val sourcePreferences: SourcePreferences,
+    private val raitoSourcePreferences: RaitoSourcePreferences,
 ) {
 
     /** Returns a line for the restore log per trusted repo that could not be added. */
@@ -52,23 +57,42 @@ class RestoreExtensionInstaller(
 
     /** Returns each of the backup's missing apps and plugins that did not come back, with why. */
     suspend fun install(apps: List<BackupExtension>, preferences: Map<String, PreferenceValue>): List<NotInstalled> {
+        restorePins(apps)
         val missing = sources.missing(apps, preferences)
         if (missing.isEmpty()) return emptyList()
         val listings = sources.device()
+        // Apps the backup had in the sandbox go back there, whatever installer this device is set to
+        val sandboxed = apps.filter { it.isPrivate }.mapTo(HashSet()) { it.pkgName }
         return missing.mapNotNull { item ->
             val reason = when (item) {
-                is RestoreItem.App -> listings.find(item)?.let { install(it) }
+                is RestoreItem.App -> listings.find(item)?.let { install(it, item.pkgName in sandboxed) }
                 is RestoreItem.Plugin -> listings.find(item)?.let { install(it) }
             } ?: Reason.NotListed
             NotInstalled(listings.nameOf(item), reason).takeUnless { reason == Reason.Installed }
         }
     }
 
-    private suspend fun install(extension: Extension.Available): Reason {
+    /** Pins the sources the backup had pinned, added to the pins this device has. Needs no install. */
+    private fun restorePins(apps: List<BackupExtension>) {
+        val (manga, novel) = apps
+            .filter { it.pinnedSources.isNotEmpty() }
+            .partition { Extension.Kind.fromIndex(it.pkgName) == Extension.Kind.MANGA }
+        val mangaIds = manga.flatMap { it.pinnedSources }.toSet()
+        val novelIds = novel.flatMap { it.pinnedSources }.toSet()
+        if (mangaIds.isNotEmpty()) sourcePreferences.pinnedSources.getAndSet { it + mangaIds }
+        if (novelIds.isNotEmpty()) raitoSourcePreferences.pinnedNovelSources.getAndSet { it + novelIds }
+    }
+
+    private suspend fun install(extension: Extension.Available, sandbox: Boolean = false): Reason {
         val step = runCatchingCancellable {
             // Bounded so one slow download or an unanswered prompt can't stall the whole restore.
             withTimeoutOrNull(INSTALL_TIMEOUT_MS) {
-                extensionManager.installExtension(extension).first { it.isCompleted() }
+                val install = if (sandbox) {
+                    extensionManager.installExtensionPrivately(extension)
+                } else {
+                    extensionManager.installExtension(extension)
+                }
+                install.first { it.isCompleted() }
             }
         }.getOrElse {
             logcat(LogPriority.WARN, it) { "Extension restore failed: ${extension.pkgName}" }

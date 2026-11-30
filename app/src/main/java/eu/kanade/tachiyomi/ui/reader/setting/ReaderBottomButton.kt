@@ -16,6 +16,8 @@ import tachiyomi.i18n.MR
  */
 enum class ReaderBottomButton(val value: String, val stringRes: StringResource, val scope: Scope) {
     ViewChapters("vc", MR.strings.action_view_chapters, Scope.Both),
+    Pages("pg", MR.strings.action_view_pages, Scope.Manga), // RK: DropSauce's page thumbnails grid
+    SavePage("sp", MR.strings.action_save, Scope.Manga), // RK: DropSauce's save-page button
     WebView("wb", MR.strings.action_open_in_web_view, Scope.Both),
     Browser("br", MR.strings.action_open_in_browser, Scope.Both),
     Share("sh", MR.strings.action_share, Scope.Both),
@@ -92,6 +94,7 @@ enum class ReaderBottomButton(val value: String, val stringRes: StringResource, 
         /** Manga reader defaults. */
         val BUTTONS_DEFAULTS = setOf(
             ViewChapters,
+            Pages,
             ReadingMode,
             Rotation,
             CropBorders,

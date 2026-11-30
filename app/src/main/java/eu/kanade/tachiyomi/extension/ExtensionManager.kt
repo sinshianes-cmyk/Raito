@@ -80,6 +80,8 @@ class ExtensionManager(
     private val updateExtensionStores: UpdateExtensionStores,
     private val installer: ExtensionInstaller,
     private val extensionUpdateNotifier: ExtensionUpdateNotifier,
+    // RK: the installer choice decides whether updates can install without a prompt
+    private val basePreferences: eu.kanade.domain.base.BasePreferences,
     // RK: keeps the listing's icons for a novel app whose own icon shows nothing
     private val novelPreferences: NovelPreferences,
 ) {
@@ -330,11 +332,36 @@ class ExtensionManager(
         initialized.await()
         setAvailableExtensions(extensions)
 
+        // RK --> auto-update: with a silent installer, pending manga extensions install by themselves and
+        // are left out of the notice below
+        val silentInstaller = basePreferences.extensionInstaller.get().let {
+            it == eu.kanade.domain.base.BasePreferences.ExtensionInstaller.SHIZUKU ||
+                it == eu.kanade.domain.base.BasePreferences.ExtensionInstaller.PRIVATE
+        }
+        val autoUpdated = if (preferences.autoUpdateExtensions.get() && silentInstaller) {
+            loadedExtensionMapFlow.value.values
+                .filter { it.pendingUpdate(extensions, storeKeys) != null }
+                .onEach { extension ->
+                    scope.launch {
+                        try {
+                            updateExtension(extension).collect { }
+                        } catch (e: Exception) {
+                            logcat(LogPriority.ERROR, e)
+                        }
+                    }
+                }
+                .map { it.pkgName }
+                .toSet()
+        } else {
+            emptySet()
+        }
+        // RK <--
         val names = (loadedExtensionMapFlow.value.values + notLoadedExtensionMapFlow.value.values)
             // RK: novel apks share the notice, since one store index lists both
             .plus(loadedNovelExtensionMapFlow.value.values + notLoadedNovelExtensionMapFlow.value.values)
             // RK: a badge a store outage kept has nothing to install, so it is left out of the notice
             .filter { it.pendingUpdate(extensions, storeKeys) != null }
+            .filter { it.pkgName !in autoUpdated } // RK
             .map { it.name }
         if (names.isNotEmpty()) {
             extensionUpdateNotifier.promptUpdates(names)
@@ -433,6 +460,21 @@ class ExtensionManager(
             installer.downloadAndInstall(update, isUpdateForPrivatelyInstalled)
         }
     }
+
+    // RK -->
+    /** Installs [extension] into the app's sandbox whatever the installer preference says. */
+    fun installExtensionPrivately(extension: Extension.Available): Flow<InstallStep> {
+        return installer.downloadAndInstall(extension, isUpdateForPrivatelyInstalled = true)
+    }
+
+    /** The newest store listing [extension] can be reinstalled from, or null when no store lists it. */
+    fun findListing(extension: Extension.Installed): Extension.Available? {
+        return extension.findListing(
+            availableExtensionListFlow.value + availableNovelExtensionListFlow.value,
+            storeKeys,
+        )
+    }
+    // RK <--
 
     // RK: shared, so Update all over the rows a store outage left without a listing fetches once
     private val listingRefetch = SharedRefresh { setAvailableExtensions(fetchExtensions()) }

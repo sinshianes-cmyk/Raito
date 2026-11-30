@@ -34,7 +34,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
             .header(
                 "User-Agent",
                 // RK: Raito's own user agent
-                "unseensnick/Raito/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/unseensnick/Raito)",
+                "sinshianes-cmyk/Raito/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/sinshianes-cmyk/Raito)",
             )
             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()

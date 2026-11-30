@@ -269,6 +269,11 @@ fun Screen.RecentsScreen(
                 },
                 // The dialog carries the resolved chapters, decided when it is raised rather than when
                 // it is confirmed, so the confirm cannot act on a row the list has since dropped.
+                // RK: only rows from the read lane have a record to remove
+                onRemoveHistory = {
+                    val readItems = selectedItems.filter { it.lane is RecentsLane.Read }
+                    if (readItems.isNotEmpty()) engine.openDialog(RecentsDialog.RemoveHistorySelection(readItems))
+                }.takeIf { selectedItems.any { it.lane is RecentsLane.Read } },
                 onDeleteDownloads = {
                     scope.launchIO {
                         val chapters = engine.actingChaptersByScope(selectedItems, mode, membership)
@@ -1034,6 +1039,7 @@ private fun RecentsBottomBar(
     onAct: ((Set<ChapterRef>) -> Unit) -> Unit,
     onDownload: () -> Unit,
     onDeleteDownloads: () -> Unit,
+    onRemoveHistory: (() -> Unit)? = null,
 ) {
     val targets by engine.targets.collectAsState()
     // A resolved row answers from its target, falling back to its record until that lands: what that
@@ -1054,6 +1060,7 @@ private fun RecentsBottomBar(
         onMarkAsUnreadClicked = { onAct { engine.markReadSelection(it, false) } }.takeIf { offers.markUnread },
         onDownloadClicked = onDownload.takeIf { offers.download },
         onDeleteClicked = onDeleteDownloads.takeIf { offers.delete },
+        onRemoveHistoryClicked = onRemoveHistory,
     )
 }
 
@@ -1083,6 +1090,10 @@ private fun Screen.RecentsDialogs(
                     engine.removeHistoryRecord(open.item)
                 }
             },
+        )
+        is RecentsDialog.RemoveHistorySelection -> HistoryDeleteDialog(
+            onDismissRequest = onDismiss,
+            onDelete = { all -> engine.removeHistorySelection(open.items, all, membership) },
         )
         is RecentsDialog.DeleteDownloads -> UpdatesDeleteConfirmationDialog(
             onDismissRequest = onDismiss,

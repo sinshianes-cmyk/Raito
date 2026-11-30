@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
@@ -40,6 +41,15 @@ class MangaViewport(
 
     override val view: View
         get() = viewer.getView()
+
+    // RK --> the pages grid reads the chapter the chrome describes and jumps through the viewer
+    val pages: List<ReaderPage>
+        get() = visibleChapter()?.pages.orEmpty()
+
+    fun jumpToPage(index: Int) {
+        pages.getOrNull(index)?.let(viewer::moveToPage)
+    }
+    // RK <--
 
     override fun seekTo(progress: ChapterProgress) {
         val page = progress.pageIndex?.let { visibleChapter()?.pages?.getOrNull(it) } ?: return

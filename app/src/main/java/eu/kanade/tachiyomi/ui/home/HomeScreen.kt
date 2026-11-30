@@ -22,6 +22,7 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -67,6 +68,9 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
 import eu.kanade.presentation.util.Tab as NavTab
+
+// RK: how far a scroll must move before the bar reacts, so a jittery fling does not flicker it
+private const val NavScrollSlopPx = 12f
 
 object HomeScreen : Screen() {
 
@@ -173,6 +177,33 @@ object HomeScreen : Screen() {
                 }
                 val navigationSuiteState = rememberNavigationSuiteScaffoldState()
                 var barVisible by remember { androidx.compose.runtime.mutableStateOf(true) } // RK
+                // RK --> unpinned: the bar slides away while scrolling down and returns on scrolling up
+                val navPinned by remember { context.appGraph.uiPreferences.navPinned }.collectAsState()
+                val navPinnedNow by androidx.compose.runtime.rememberUpdatedState(navPinned)
+                var scrollHidden by remember { androidx.compose.runtime.mutableStateOf(false) }
+                LaunchedEffect(navPinned) { if (navPinned) scrollHidden = false }
+                val navScrollConnection = remember {
+                    object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                        override fun onPreScroll(
+                            available: androidx.compose.ui.geometry.Offset,
+                            source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                        ): androidx.compose.ui.geometry.Offset {
+                            if (!navPinnedNow) {
+                                if (available.y < -NavScrollSlopPx) scrollHidden = true
+                                if (available.y > NavScrollSlopPx) scrollHidden = false
+                            }
+                            return androidx.compose.ui.geometry.Offset.Zero
+                        }
+                    }
+                }
+                val barShown = barVisible && !scrollHidden
+                // the legacy bar and the rail go through the suite state; the floating bar reads barShown
+                LaunchedEffect(scrollHidden, tabletUi) {
+                    if (!tabletUi) {
+                        if (scrollHidden) navigationSuiteState.hide() else if (barVisible) navigationSuiteState.show()
+                    }
+                }
+                // RK <--
                 LaunchedEffect(navigationSuiteState, tabletUi) {
                     if (tabletUi) navigationSuiteState.show()
                     showBottomNavEvent.receiveAsFlow().collectLatest { show ->
@@ -187,6 +218,11 @@ object HomeScreen : Screen() {
 
                 // RK --> phones get DropSauce's floating pill bar, tablets keep the rail
                 val tabBody: @Composable () -> Unit = {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .fillMaxSize()
+                            .nestedScroll(navScrollConnection),
+                    ) {
                     AnimatedContent(
                         targetState = tabNavigator.current,
                         transitionSpec = {
@@ -200,6 +236,7 @@ object HomeScreen : Screen() {
                         tabNavigator.saveableState(key = "currentTab", it) {
                             it.Content()
                         }
+                    }
                     }
                 }
                 val tabContent: @Composable () -> Unit = {
@@ -239,13 +276,13 @@ object HomeScreen : Screen() {
                     var barHeightPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
                     val navInsetPx = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
                     val barHeight = with(density) { barHeightPx.toDp() }
-                    val overlap = if (barVisible) with(density) { (barHeightPx - navInsetPx).coerceAtLeast(0).toDp() } else 0.dp
+                    val overlap = if (barShown) with(density) { (barHeightPx - navInsetPx).coerceAtLeast(0).toDp() } else 0.dp
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                         CompositionLocalProvider(
                             tachiyomi.presentation.core.components.material.LocalFloatingBarOverlap provides overlap,
                         ) {
                             raito.presentation.components.BarBlurContainer(
-                                enabled = barBlur && barVisible,
+                                enabled = barBlur && barShown,
                                 zoneHeight = barHeight * 1.6f,
                                 modifier = Modifier.fillMaxSize(),
                             ) {
@@ -256,11 +293,11 @@ object HomeScreen : Screen() {
                             ContinueReadingFab(
                                 Modifier
                                     .align(androidx.compose.ui.Alignment.BottomEnd)
-                                    .padding(end = 16.dp, bottom = (if (barVisible) barHeight else 0.dp) + 16.dp),
+                                    .padding(end = 16.dp, bottom = (if (barShown) barHeight else 0.dp) + 16.dp),
                             )
                         }
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = barVisible,
+                            visible = barShown,
                             modifier = Modifier
                                 .align(androidx.compose.ui.Alignment.BottomCenter)
                                 .onSizeChanged { barHeightPx = it.height },

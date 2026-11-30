@@ -640,4 +640,53 @@
 		<item name="colorSurfaceContainerHighest">@color/ds_sky_surfaceContainerHighest</item>
 	</style>
 
+    <style name="Theme.Tachiyomi.Erza">
+		<item name="colorPrimary">@color/ds_erza_primary</item>
+		<item name="colorOnPrimary">@color/ds_erza_onPrimary</item>
+		<item name="colorPrimaryContainer">@color/ds_erza_primaryContainer</item>
+		<item name="colorOnPrimaryContainer">@color/ds_erza_onPrimaryContainer</item>
+		<item name="colorSecondary">@color/ds_erza_secondary</item>
+		<item name="colorOnSecondary">@color/ds_erza_onSecondary</item>
+		<item name="colorSecondaryContainer">@color/ds_erza_secondaryContainer</item>
+		<item name="colorOnSecondaryContainer">@color/ds_erza_onSecondaryContainer</item>
+		<item name="colorTertiary">@color/ds_erza_tertiary</item>
+		<item name="colorOnTertiary">@color/ds_erza_onTertiary</item>
+		<item name="colorTertiaryContainer">@color/ds_erza_tertiaryContainer</item>
+		<item name="colorOnTertiaryContainer">@color/ds_erza_onTertiaryContainer</item>
+		<item name="colorError">@color/ds_erza_error</item>
+		<item name="colorOnError">@color/ds_erza_onError</item>
+		<item name="colorErrorContainer">@color/ds_erza_errorContainer</item>
+		<item name="colorOnErrorContainer">@color/ds_erza_onErrorContainer</item>
+		<item name="android:colorBackground">@color/ds_erza_background</item>
+		<item name="colorOnBackground">@color/ds_erza_onBackground</item>
+		<item name="colorSurface">@color/ds_erza_surface</item>
+		<item name="colorOnSurface">@color/ds_erza_onSurface</item>
+		<item name="colorSurfaceVariant">@color/ds_erza_surfaceVariant</item>
+		<item name="colorOnSurfaceVariant">@color/ds_erza_onSurfaceVariant</item>
+		<item name="colorOutline">@color/ds_erza_outline</item>
+		<item name="colorOutlineVariant">@color/ds_erza_outlineVariant</item>
+		<item name="colorSurfaceInverse">@color/ds_erza_inverseSurface</item>
+		<item name="colorOnSurfaceInverse">@color/ds_erza_inverseOnSurface</item>
+		<item name="colorPrimaryInverse">@color/ds_erza_inversePrimary</item>
+		<item name="colorPrimaryFixed">@color/ds_erza_primaryFixed</item>
+		<item name="colorOnPrimaryFixed">@color/ds_erza_onPrimaryFixed</item>
+		<item name="colorPrimaryFixedDim">@color/ds_erza_primaryFixedDim</item>
+		<item name="colorOnPrimaryFixedVariant">@color/ds_erza_onPrimaryFixedVariant</item>
+		<item name="colorSecondaryFixed">@color/ds_erza_secondaryFixed</item>
+		<item name="colorOnSecondaryFixed">@color/ds_erza_onSecondaryFixed</item>
+		<item name="colorSecondaryFixedDim">@color/ds_erza_secondaryFixedDim</item>
+		<item name="colorOnSecondaryFixedVariant">@color/ds_erza_onSecondaryFixedVariant</item>
+		<item name="colorTertiaryFixed">@color/ds_erza_tertiaryFixed</item>
+		<item name="colorOnTertiaryFixed">@color/ds_erza_onTertiaryFixed</item>
+		<item name="colorTertiaryFixedDim">@color/ds_erza_tertiaryFixedDim</item>
+		<item name="colorOnTertiaryFixedVariant">@color/ds_erza_onTertiaryFixedVariant</item>
+		<item name="colorSurfaceDim">@color/ds_erza_surfaceDim</item>
+		<item name="colorSurfaceBright">@color/ds_erza_surfaceBright</item>
+		<item name="colorSurfaceContainerLowest">@color/ds_erza_surfaceContainerLowest</item>
+		<item name="colorSurfaceContainerLow">@color/ds_erza_surfaceContainerLow</item>
+		<item name="colorSurfaceContainer">@color/ds_erza_surfaceContainer</item>
+		<item name="colorSurfaceContainerHigh">@color/ds_erza_surfaceContainerHigh</item>
+		<item name="colorSurfaceContainerHighest">@color/ds_erza_surfaceContainerHighest</item>
+	</style>
+
 </resources>

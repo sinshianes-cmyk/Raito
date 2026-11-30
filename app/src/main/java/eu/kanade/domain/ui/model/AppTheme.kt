@@ -20,6 +20,7 @@ enum class AppTheme(val titleRes: StringResource?) {
     DS_SHANA(MR.strings.theme_ds_shana),
     DS_SKY(MR.strings.theme_ds_sky),
     DS_TOTORO(MR.strings.theme_ds_totoro),
+    DS_ERZA(MR.strings.theme_ds_erza),
 
     // Deprecated
     DARK_BLUE(null),

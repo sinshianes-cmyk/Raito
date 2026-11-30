@@ -100,6 +100,35 @@ fun FeedSearchPickerDialog(
     )
 }
 
+// RK --> confirms DropSauce's "Clear feed"
+@Composable
+fun FeedClearDialog(
+    onDismissRequest: () -> Unit,
+    onClear: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onClear()
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(MR.strings.action_clear_feed))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+        title = { Text(text = stringResource(MR.strings.action_clear_feed)) },
+        text = { Text(text = stringResource(MR.strings.feed_clear_confirmation)) },
+    )
+}
+// RK <--
+
 @Composable
 fun FeedRemoveDialog(
     name: String,

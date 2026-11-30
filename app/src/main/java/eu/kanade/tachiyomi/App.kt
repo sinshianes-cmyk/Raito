@@ -212,6 +212,11 @@ class App :
         if (!isMainProcess) return
         // RK <--
 
+        // RK: keeps the launcher icon in step with the chosen icon and theme (a cheap read when nothing changed)
+        runCatching {
+            eu.kanade.tachiyomi.util.system.AppIconManager.apply(this, uiPreferences.appIcon.get(), uiPreferences.appTheme.get())
+        }
+
         // RK --> warm the expensive singletons off the critical path, as the old app module did. Posted,
         // so it runs after onCreate returns. The database opens with the first repository that needs it.
         ContextCompat.getMainExecutor(this).execute {

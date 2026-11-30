@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -61,7 +60,9 @@ fun EmptyScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+            // RK --> DropSauce's empty state: 32dp side padding
+            .padding(horizontal = 32.dp),
+        // RK <--
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -80,9 +81,11 @@ fun EmptyScreen(
         Text(
             text = message,
             modifier = Modifier
-                .paddingFromBaseline(top = 32.dp)
+                // RK --> DropSauce's empty state text: titleLarge, 16dp under the illustration
+                .padding(top = 16.dp)
                 .secondaryItemAlpha(),
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.titleLarge,
+            // RK <--
             textAlign = TextAlign.Center,
         )
 

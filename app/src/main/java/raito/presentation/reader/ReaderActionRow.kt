@@ -33,7 +33,9 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Crop
 import mihon.icons.materialsymbols.rounded.Explore
 import mihon.icons.materialsymbols.rounded.FormatBold
+import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FormatListNumbered
+import mihon.icons.materialsymbols.rounded.Image
 import mihon.icons.materialsymbols.rounded.Palette
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Settings
@@ -70,6 +72,8 @@ data class ReaderChapterStep(
 fun ReaderActionRow(
     enabledButtons: List<ReaderBottomButton>,
     onClickChapterList: () -> Unit,
+    onClickPages: (() -> Unit)? = null, // RK: null where the open reader has no pages to grid
+    onClickSavePage: (() -> Unit)? = null, // RK: null where the open reader has no page to save
     onClickWebView: (() -> Unit)?,
     onClickBrowser: (() -> Unit)?,
     onClickShare: (() -> Unit)?,
@@ -127,6 +131,8 @@ fun ReaderActionRow(
                         ActionButtons(
                             enabledButtons = enabledButtons,
                             onClickChapterList = onClickChapterList,
+                            onClickPages = onClickPages,
+                            onClickSavePage = onClickSavePage,
                             onClickWebView = onClickWebView,
                             onClickBrowser = onClickBrowser,
                             onClickShare = onClickShare,
@@ -164,6 +170,8 @@ fun ReaderActionRow(
 private fun ActionButtons(
     enabledButtons: List<ReaderBottomButton>,
     onClickChapterList: () -> Unit,
+    onClickPages: (() -> Unit)?,
+    onClickSavePage: (() -> Unit)?,
     onClickWebView: (() -> Unit)?,
     onClickBrowser: (() -> Unit)?,
     onClickShare: (() -> Unit)?,
@@ -197,6 +205,25 @@ private fun ActionButtons(
                     contentDescription = stringResource(MR.strings.chapters),
                 )
             }
+
+            // RK --> DropSauce's pages button, hidden while the reader has no pages to show
+            ReaderBottomButton.Pages -> if (onClickPages != null) {
+                IconButton(onClick = onClickPages) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Image,
+                        contentDescription = stringResource(MR.strings.action_view_pages),
+                    )
+                }
+            }
+            ReaderBottomButton.SavePage -> if (onClickSavePage != null) {
+                IconButton(onClick = onClickSavePage) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Download,
+                        contentDescription = stringResource(MR.strings.action_save),
+                    )
+                }
+            }
+            // RK <--
 
             ReaderBottomButton.WebView -> if (onClickWebView != null) {
                 IconButton(onClick = onClickWebView) {

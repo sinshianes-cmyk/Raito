@@ -24,6 +24,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import eu.kanade.tachiyomi.network.interceptor.solveCloudflare
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -332,6 +335,26 @@ class EntryCatalogueScreen(
                 rows.refresh()
             }
         }
+        // RK --> the button on a Cloudflare block: solves the check in the background, then reloads
+        val solveContext = LocalContext.current
+        val solveScope = rememberCoroutineScope()
+        var solving by remember { mutableStateOf(false) }
+        val onSolveClick: (String) -> Unit = { challengeUrl ->
+            if (!solving) {
+                solving = true
+                solveScope.launch {
+                    val solved = solveContext.appGraph.networkHelper.solveCloudflare(challengeUrl)
+                    solving = false
+                    if (solved) {
+                        solveContext.toast(MR.strings.information_cloudflare_solved)
+                        rows.refresh()
+                    } else {
+                        solveContext.toast(MR.strings.information_cloudflare_solve_failed)
+                    }
+                }
+            }
+        }
+        // RK <--
         val onWebViewClick: (String?) -> Unit = f@{ challengeUrl ->
             val url = challengeUrl ?: loaded.webUrl ?: return@f
             pendingWebViewRetry = true
@@ -431,6 +454,8 @@ class EntryCatalogueScreen(
                 snackbarHostState = snackbarHostState,
                 contentPadding = contentPadding,
                 onWebViewClick = onWebViewClick,
+                onSolveClick = onSolveClick,
+                solving = solving,
                 onHelpClick = onHelpClick,
                 onLocalSourceHelpClick = localSourceHelp,
                 gestures = gestures,
