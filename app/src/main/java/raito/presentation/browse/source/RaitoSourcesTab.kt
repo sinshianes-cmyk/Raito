@@ -186,9 +186,12 @@ internal fun SourcesList(
     onClickItem: (BrowseSourceRow, Boolean) -> Unit,
     onClickPin: (BrowseSourceRow) -> Unit,
     onLongClickItem: (BrowseSourceRow) -> Unit,
+    /** Drawn as the list's first item, so it scrolls away with the rows instead of staying pinned above them. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     ScrollbarLazyColumn(state = listState, contentPadding = contentPadding + topSmallPaddingValues) {
+        if (header != null) item(key = "list-header", contentType = "list-header") { header() }
         items(
             items = items,
             contentType = {

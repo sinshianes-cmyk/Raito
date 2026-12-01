@@ -496,6 +496,11 @@ class ExtensionManager(
         installer.updateInstallStep(downloadId, step)
     }
 
+    // RK: the legacy install screen reports it opened
+    fun onInstallerShown(downloadId: Long) {
+        installer.onInstallerShown(downloadId)
+    }
+
     /**
      * Uninstalls the extension that matches the given package name.
      *

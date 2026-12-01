@@ -153,9 +153,19 @@ object HomeScreen : Screen() {
             HomeTabOrder.parse(tabOrderRaw),
         ).ifEmpty { listOf(LibraryTab) }
         // RK <--
-        // RK: the app opens on the first tab of the user's order; later order changes don't move the current tab
+        // RK: the app opens on the chosen default tab, else the first of the user's order; later changes
+        // to either don't move the current tab
+        val defaultHomeKey = remember { context.appGraph.uiPreferences.defaultHomeTab.get() }
         TabNavigator(
-            tab = remember { tabs.first() },
+            tab = remember {
+                when (defaultHomeKey) {
+                    "library" -> LibraryTab
+                    "browse" -> BrowseTab
+                    "updates" -> if (combinedRecents) RecentsTab else UpdatesTab
+                    "history" -> if (combinedRecents) RecentsTab else HistoryTab
+                    else -> null
+                }?.takeIf { it in tabs } ?: tabs.first()
+            },
             key = TabNavigatorKey,
         ) { tabNavigator ->
             // RK: a tab dropped from the list keeps rendering with nothing selected, since selection

@@ -1,5 +1,6 @@
 package raito.presentation.recents
 
+import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,7 @@ import mihon.feature.upcoming.UpcomingScreen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.DeleteSweep
+import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Favorite
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
@@ -250,6 +252,7 @@ fun Screen.RecentsScreen(
                 onToggleIncognito = incognito.toggle,
                 onClickStats = { navigator.push(StatsScreen()) },
                 onClickSettings = openSettings,
+                onClickDownloadQueue = { navigator.push(DownloadQueueScreen) },
             )
         },
         bottomBar = {
@@ -402,6 +405,7 @@ internal fun RecentsToolbar(
     onToggleIncognito: () -> Unit = {},
     onClickStats: (() -> Unit)? = null,
     onClickSettings: (() -> Unit)? = null,
+    onClickDownloadQueue: (() -> Unit)? = null,
     // RK <--
 ) {
     if (selectionCount > 0) {
@@ -486,6 +490,15 @@ internal fun RecentsToolbar(
                                 title = stringResource(MR.strings.pref_clear_history),
                                 icon = MaterialSymbols.Rounded.DeleteSweep,
                                 onClick = onClearHistory,
+                            ),
+                        )
+                    }
+                    onClickDownloadQueue?.let {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.label_download_queue),
+                                icon = MaterialSymbols.Rounded.Download,
+                                onClick = it,
                             ),
                         )
                     }

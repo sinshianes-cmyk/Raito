@@ -8,15 +8,25 @@ Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-bas
 
 ## [Unreleased]
 
+## [0.5.3]
+
 ### Browse
 
 #### Changed
 
 - **Suggestions show whole covers and load faster.** Cards are fixed-size posters, results appear as each source answers, and picks follow your most-read genres.
+- **The whole Browse page now scrolls as one in the detailed list view.** The suggestions carousel and the Extensions and Manage row scroll away with the sources instead of staying pinned.
+- **The "Sources per row" options are gone from Display.** The grid is fixed at 4 per row, and the choices are Grid or Detailed list.
 
 #### Added
 
 - **NSFW filter for suggestions.** Services has a switch that hides adult sources and titles from the Browse row.
+- **A Manga / Novels switch on the Browse screen.** Novel sources return when the Novel reader is turned back on; the screen is manga-only while it is off.
+- **Download queue is in the Browse more menu.**
+
+#### Fixed
+
+- **Some covers in the Suggestions carousel no longer stay blank until you open the title.** They now load through the source, with its headers and cookies.
 
 ### Details
 
@@ -27,6 +37,7 @@ Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-bas
 #### Changed
 
 - **The details header, action row and related slider are redesigned.** The related source label moves from above the title to a caption below it.
+- **The chapter list now checks for new chapters every time you open a title,** so a new release shows without pulling down to refresh. Details are still only fetched when missing.
 
 ### Reader
 
@@ -34,11 +45,20 @@ Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-bas
 
 - **Gap between webtoon pages.** A 0 to 24 dp slider in the webtoon reader settings; 0 keeps the strip seamless.
 
+#### Fixed
+
+- **Picking the very next chapter from the reader's chapter list now opens it.** It used to stay on the current chapter unless you picked one at least two ahead.
+- **"Long strip with gaps" now shows its gaps in the high quality renderer.**
+
 ### Recents
 
 #### Changed
 
 - **History cards are redesigned,** with an accent chapter chip, a slimmer progress bar and a quieter footer.
+
+#### Added
+
+- **Download queue is in the Recents (Updates and History) more menu.**
 
 ### Navigation
 
@@ -58,8 +78,13 @@ Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-bas
 #### Added
 
 - **History has its own Display tab.** Show or hide the cover, reading progress and action buttons.
+- **Default home screen, under Appearance, Main screen.** Choose Library, Updates, History, Browse (or Recents when Updates and History are combined), or keep "First in screens order". The app opens on it at launch.
 
 ### Library
+
+#### Changed
+
+- **The Library more menu is shorter.** Update library, Update category, Open random entry, Refresh tracker data and Update errors are removed; Download queue stays. Update category is still on the category header's refresh button.
 
 #### Added
 
@@ -83,6 +108,19 @@ Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-bas
 #### Added
 
 - **Clear history now asks how much to clear: the last 2 hours, today, entries not in the library, or everything.** Applies to manga and novels.
+
+### Downloads
+
+#### Changed
+
+- **New chapters from a scanlator you excluded on a title are no longer downloaded automatically.** The download rule now matches the chapter list's filter.
+
+### Extensions
+
+#### Fixed
+
+- **Update all with many extensions no longer leaves some without an installer screen.** The legacy installer now opens one screen at a time, and starts again if one never appeared. The system installer holds the next screen until the app is back in front.
+- **Extensions that use the old QuickJS API (for example Comix) now work.** The compatibility layer was missing `app.cash.quickjs.QuickJsException`, so the extensions' error handling was skipped and Android logged "Unresolved exception class when finding catch block". The class now exists, and script failures are reported with it.
 
 ### Other
 

@@ -38,13 +38,6 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
-    onClickRefresh: () -> Unit,
-    onClickGlobalUpdate: () -> Unit,
-    onClickOpenRandomManga: () -> Unit,
-    // RK: library-wide tracker refresh
-    onClickRefreshTrackers: () -> Unit,
-    // RK: opt-in "Update errors" overflow entry (null = hidden)
-    onClickUpdateErrors: (() -> Unit)? = null,
     // RK --> DropSauce overflow head: incognito switch and the three sheet / screen shortcuts
     incognito: Boolean = false,
     onToggleIncognito: () -> Unit = {},
@@ -70,12 +63,6 @@ fun LibraryToolbar(
         searchQuery = searchQuery,
         onSearchQueryChange = onSearchQueryChange,
         onClickFilter = onClickFilter,
-        onClickRefresh = onClickRefresh,
-        onClickGlobalUpdate = onClickGlobalUpdate,
-        onClickOpenRandomManga = onClickOpenRandomManga,
-        // RK: tracker refresh and the opt-in update-errors entry
-        onClickRefreshTrackers = onClickRefreshTrackers,
-        onClickUpdateErrors = onClickUpdateErrors,
         incognito = incognito,
         onToggleIncognito = onToggleIncognito,
         onClickSort = onClickSort,
@@ -94,12 +81,6 @@ private fun LibraryRegularToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
-    onClickRefresh: () -> Unit,
-    onClickGlobalUpdate: () -> Unit,
-    onClickOpenRandomManga: () -> Unit,
-    // RK: tracker refresh and the opt-in update-errors entry
-    onClickRefreshTrackers: () -> Unit,
-    onClickUpdateErrors: (() -> Unit)? = null,
     incognito: Boolean,
     onToggleIncognito: () -> Unit,
     onClickSort: (() -> Unit)?,
@@ -180,30 +161,6 @@ private fun LibraryRegularToolbar(
                         )
                     },
                     // RK <--
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_library),
-                        onClick = onClickGlobalUpdate,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_category),
-                        onClick = onClickRefresh,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_open_random_manga),
-                        onClick = onClickOpenRandomManga,
-                    ),
-                    // RK: pulls fresh score/status for every tracked entry, both content types
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_refresh_trackers),
-                        onClick = onClickRefreshTrackers,
-                    ),
-                    // RK: opt-in entry to the Update errors screen
-                    onClickUpdateErrors?.let {
-                        AppBar.OverflowAction(
-                            title = stringResource(MR.strings.label_update_errors),
-                            onClick = it,
-                        )
-                    },
                 ),
             )
         },

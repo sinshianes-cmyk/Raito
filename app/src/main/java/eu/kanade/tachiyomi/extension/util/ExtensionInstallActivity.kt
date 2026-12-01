@@ -27,6 +27,9 @@ class ExtensionInstallActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         appGraph.inject(this)
+        // RK: tells the queue this launch got through, so it isn't started a second time
+        intent.getLongExtra(ExtensionInstaller.EXTRA_DOWNLOAD_ID, -1L).takeIf { it != -1L }
+            ?.let(extensionManager::onInstallerShown)
 
         @Suppress("DEPRECATION")
         val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE)

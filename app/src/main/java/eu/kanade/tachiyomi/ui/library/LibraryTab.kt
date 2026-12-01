@@ -490,42 +490,6 @@ data object LibraryTab : Tab {
                                 // from each category header's sort in the single-list view.
                                 engine.openSettingsDialog(libraryContentType, categoryId = null, LibrarySettingsTab.FILTER)
                             },
-                            onClickRefresh = { scope.launch { onClickRefresh(currentRealCategory()) } },
-                            onClickGlobalUpdate = { scope.launch { onClickRefresh(null) } },
-                            // RK: follows the content-type chip.
-                            onClickOpenRandomManga = { onOpenRandom(currentBucket()?.key) },
-                            // RK: library-wide tracker refresh, both content types at once, so it does not
-                            // follow the chip. A snackbar reports the two states the user can act on.
-                            onClickRefreshTrackers = {
-                                scope.launch {
-                                    val started = TrackerRefreshWorker.startNow(context)
-                                    snackbarHostState.showSnackbar(
-                                        context.stringResource(
-                                            if (started) {
-                                                MR.strings.tracker_refresh_progress
-                                            } else {
-                                                MR.strings.tracker_refresh_already_running
-                                            },
-                                        ),
-                                    )
-                                }
-                            },
-                            // RK: the Update errors screen, hidden unless the matching Library update toggle is on;
-                            //     opens on the chip for the content type currently shown.
-                            onClickUpdateErrors = run {
-                                val raito = display.raito
-                                val enabled = when (libraryContentType) {
-                                    ContentType.MANGA -> raito.trackUpdateErrors
-                                    ContentType.NOVELS -> raito.trackNovelUpdateErrors
-                                    ContentType.ALL -> raito.trackUpdateErrors || raito.trackNovelUpdateErrors
-                                }
-                                if (enabled) {
-                                    // The errors screen already handles ALL with its own chip strip.
-                                    { navigator.push(UpdateErrorsScreen(libraryContentType)) }
-                                } else {
-                                    null
-                                }
-                            },
                             searchQuery = activeSearchQuery,
                             onSearchQueryChange = onSearch,
                             // For scroll overlay when no tab

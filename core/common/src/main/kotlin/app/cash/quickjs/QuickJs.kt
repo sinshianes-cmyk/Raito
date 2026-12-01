@@ -1,5 +1,6 @@
 package app.cash.quickjs
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import raito.quickjs.createQuickJs
@@ -25,9 +26,19 @@ class QuickJs private constructor() : Closeable {
     // Created lazily on the dedicated thread so all native access stays on one thread.
     private var engine: DokarQuickJs? = null
 
-    private fun <R> onJsThread(block: suspend (DokarQuickJs) -> R): R = runBlocking(dispatcher) {
-        val current = engine ?: createQuickJs(dispatcher).also { engine = it }
-        block(current)
+    // A failed script surfaces as Cash's QuickJsException, which extensions catch by that name; letting
+    // dokar's own exception escape would slip past their catch blocks and fail the whole request.
+    private fun <R> onJsThread(block: suspend (DokarQuickJs) -> R): R = try {
+        runBlocking(dispatcher) {
+            val current = engine ?: createQuickJs(dispatcher).also { engine = it }
+            block(current)
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: QuickJsException) {
+        throw e
+    } catch (e: Exception) {
+        throw QuickJsException(e.message, e)
     }
 
     /** Evaluate JavaScript and return the result in Cash's shapes: a primitive, or Object[] for an array. */
@@ -75,4 +86,14 @@ class QuickJs private constructor() : Closeable {
 internal fun toCashValue(value: Any?): Any? = when (value) {
     is List<*> -> Array(value.size) { toCashValue(value[it]) }
     else -> value
+}
+
+/**
+ * The legacy `app.cash.quickjs.QuickJsException`: what Cash's engine threw when a script failed. Extensions
+ * name it in `catch` blocks, and while the class was missing the runtime logged "Unresolved exception class
+ * when finding catch block" and skipped those blocks.
+ */
+class QuickJsException(message: String?, cause: Throwable? = null) : RuntimeException(message, cause) {
+    /** Cash carried the JS stack as a separate string; the cause's trace is the closest thing here. */
+    val jsStackTrace: String? get() = cause?.stackTraceToString()
 }

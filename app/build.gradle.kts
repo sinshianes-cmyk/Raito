@@ -51,10 +51,10 @@ android {
 
         // versionCode also climbs mid-cycle when a preference migration needs it, since a migration is a
         // no-op until the shipped versionCode reaches its gate (see CLAUDE.md). Each migration's own
-        // `version` names its gate. 0.5.2 ships as 206, so the next migration takes 207+. versionName
+        // `version` names its gate. 0.5.3 ships as 207, so the next migration takes 208+. versionName
         // tracks the last shipped release until the next cycle is cut.
-        versionCode = 206
-        versionName = "0.5.2"
+        versionCode = 207
+        versionName = "0.5.3"
         // RK <--
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")

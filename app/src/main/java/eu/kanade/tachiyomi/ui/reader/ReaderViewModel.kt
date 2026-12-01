@@ -754,7 +754,7 @@ class ReaderViewModel(
         // RK -->
         reportExplicitLoad(chapter.chapter.id, fromSource = false) {
             // A pick or a step outranks any switch a page asked for before it, see ChapterSwitches.
-            withUIContext { chapterSwitches.beginExplicit() }
+            withUIContext { chapterSwitches.beginExplicit(chapter.chapter.id) }
             // A finished chapter opens at its start, the gate ChapterLoader applies when it loads one.
             // Reset because the same instance serves the whole session, so the field still holds the
             // page it was last on. Only here: paging back into it must keep the page on screen.

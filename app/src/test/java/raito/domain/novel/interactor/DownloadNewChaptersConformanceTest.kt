@@ -19,6 +19,7 @@ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.repository.MangaRepository
 import kotlin.time.Instant
 
 /** The "download new chapters" rule, run over the manga filter and its novel twin. */
@@ -121,7 +122,12 @@ class DownloadNewChaptersConformanceTest {
                 }
                 val categories =
                     mockk<GetCategories> { coEvery { await(any<Long>()) } returns categoriesOf(categorized) }
-                val filter = FilterChaptersForDownload(chapters, prefs, categories)
+                val filter = FilterChaptersForDownload(
+                    chapters,
+                    prefs,
+                    categories,
+                    mockk<MangaRepository> { coEvery { getExcludedScanlators(any()) } returns emptySet() },
+                )
                 return Filter { favorite, new ->
                     filter.await(
                         Manga.create().copy(id = 1, favoriteAt = Instant.fromEpochMilliseconds(0L).takeIf { favorite }),

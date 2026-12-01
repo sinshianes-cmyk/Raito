@@ -961,10 +961,9 @@ open class WebGpuViewer(
                     cropBorders = this@WebGpuViewer.cropBorders
                     minScale = if (config.zoomOutDisabled) 0f else 0.1f
 
-                    (this@WebGpuViewer as? WebGpuViewerContinuous)?.let {
-                        if (this@WebGpuViewer.useGap) {
-                            pageGap = config.continuousGap / 100f
-                        }
+                    // RK: useGap lives on the continuous subclass, so read it off the cast viewer
+                    (this@WebGpuViewer as? WebGpuViewerContinuous)?.let { continuous ->
+                        pageGap = if (continuous.useGap) config.continuousGap / 100f else 0f
                     }
                 }
             }

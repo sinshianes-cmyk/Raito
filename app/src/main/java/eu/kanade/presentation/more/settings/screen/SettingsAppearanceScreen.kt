@@ -300,6 +300,21 @@ object SettingsAppearanceScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_main_screen),
             preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.defaultHomeTab,
+                    entries = buildMap {
+                        put("", stringResource(MR.strings.pref_default_home_screen_first))
+                        put("library", stringResource(MR.strings.label_library))
+                        if (combinedRecents) {
+                            put("updates", stringResource(MR.strings.label_recents))
+                        } else {
+                            put("updates", stringResource(MR.strings.label_recent_updates))
+                            put("history", stringResource(MR.strings.label_recent_manga))
+                        }
+                        put("browse", stringResource(MR.strings.browse))
+                    },
+                    title = stringResource(MR.strings.pref_default_home_screen),
+                ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_screens_order),
                     subtitle = stringResource(MR.strings.pref_screens_order_summary),

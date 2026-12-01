@@ -40,6 +40,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.Settings
 import raito.domain.recommendation.RelatedMangaCandidate
+import tachiyomi.domain.manga.model.MangaCover
 import raito.domain.suggestions.SuggestionsState
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
@@ -101,8 +102,9 @@ fun SuggestionsRow(
         LaunchedEffect(items) {
             val loader = SingletonImageLoader.get(context)
             items.forEach { c ->
-                val url = c.manga.thumbnail_url ?: return@forEach
-                loader.enqueue(ImageRequest.Builder(context).data(url).build())
+                // RK: the source-aware cover model, so the request carries the source's headers and client
+                val cover = c.coverData() ?: return@forEach
+                loader.enqueue(ImageRequest.Builder(context).data(cover).build())
             }
         }
         when {
@@ -138,7 +140,7 @@ fun SuggestionsRow(
                                 if (candidate != null) {
                                     AsyncImage(
                                         model = ImageRequest.Builder(context)
-                                            .data(candidate.manga.thumbnail_url)
+                                            .data(candidate.coverData())
                                             .crossfade(true)
                                             .build(),
                                         contentDescription = candidate.manga.title,
@@ -168,4 +170,17 @@ fun SuggestionsRow(
             )
         }
     }
+}
+
+// RK: a bare URL is fetched without the source's headers, referer or cookies, so covers from sources that
+// need them failed here until the title's own page had cached one. The cover model goes through the source.
+private fun RelatedMangaCandidate.coverData(): MangaCover? {
+    val url = manga.thumbnail_url ?: return null
+    return MangaCover(
+        mangaId = 0L,
+        sourceId = sourceId,
+        isMangaFavorite = false,
+        url = url,
+        lastModified = null,
+    )
 }

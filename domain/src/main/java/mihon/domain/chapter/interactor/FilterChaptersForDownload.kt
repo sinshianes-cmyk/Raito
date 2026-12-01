@@ -6,6 +6,7 @@ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.repository.MangaRepository
 
 /**
  * Interactor responsible for determining which chapters of a manga should be downloaded.
@@ -13,12 +14,15 @@ import tachiyomi.domain.manga.model.Manga
  * @property getChaptersByMangaId Interactor for retrieving chapters by manga ID.
  * @property downloadPreferences User preferences related to chapter downloads.
  * @property getCategories Interactor for retrieving categories associated with a manga.
+ * @property mangaRepository Source of the scanlators excluded on a manga.
  */
 @Inject
 class FilterChaptersForDownload(
     private val getChaptersByMangaId: GetChaptersByMangaId,
     private val downloadPreferences: DownloadPreferences,
     private val getCategories: GetCategories,
+    // RK: a scanlator the user excluded on the manga is not auto-downloaded either
+    private val mangaRepository: MangaRepository,
 ) {
 
     /**
@@ -37,7 +41,16 @@ class FilterChaptersForDownload(
             return emptyList()
         }
 
-        if (!downloadPreferences.downloadNewUnreadChaptersOnly.get()) return newChapters
+        // RK --> the same exclusion the chapter list applies, so hidden chapters never queue
+        val excludedScanlators = mangaRepository.getExcludedScanlators(manga.id)
+        val candidates = if (excludedScanlators.isEmpty()) {
+            newChapters
+        } else {
+            newChapters.filterNot { it.scanlator in excludedScanlators }
+        }
+        // RK <--
+
+        if (!downloadPreferences.downloadNewUnreadChaptersOnly.get()) return candidates
 
         val readChapterNumbers = getChaptersByMangaId.await(manga.id)
             .asSequence()
@@ -45,7 +58,7 @@ class FilterChaptersForDownload(
             .map { it.chapterNumber }
             .toSet()
 
-        return newChapters.filterNot { it.chapterNumber in readChapterNumbers }
+        return candidates.filterNot { it.chapterNumber in readChapterNumbers }
     }
 
     /**

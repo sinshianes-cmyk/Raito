@@ -15,14 +15,19 @@ import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.runInterruptible
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
@@ -49,6 +54,12 @@ class ExtensionInstaller(
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val activeSteps = ConcurrentHashMap<Long, MutableStateFlow<InstallStep>>()
     private val extensionInstaller = basePreferences.extensionInstaller
+
+    // RK --> the legacy installer is one system screen at a time. Started together, the extras are
+    //     dropped or never shown by Android, leaving rows on "installing" with nothing to confirm.
+    private val legacyInstallLock = Mutex()
+    private val installerShown = ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
+    // RK <--
 
     private val httpClient: OkHttpClient by lazy { networkHelper.client }
 
@@ -102,8 +113,19 @@ class ExtensionInstaller(
                 }
 
                 ensureActive()
-                step.value = InstallStep.Installing
-                installApk(downloadId, tmpFile, packageInfo, isUpdateForPrivatelyInstalled)
+                // RK --> legacy installs wait their turn, and launch again if the screen never opened
+                val isLegacy = extensionInstaller.get() == BasePreferences.ExtensionInstaller.LEGACY
+                if (!isUpdateForPrivatelyInstalled && isLegacy) {
+                    step.value = InstallStep.Pending
+                    legacyInstallLock.withLock {
+                        step.value = InstallStep.Installing
+                        installLegacyAndAwait(downloadId, tmpFile, step)
+                    }
+                } else {
+                    step.value = InstallStep.Installing
+                    installApk(downloadId, tmpFile, packageInfo, isUpdateForPrivatelyInstalled)
+                }
+                // RK <--
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // RK --> the error keeps its message, logged at error level (upstream-sync.md)
@@ -167,6 +189,43 @@ class ExtensionInstaller(
         }
     }
 
+    // RK -->
+    /**
+     * Opens the legacy install screen for [tempFile] and holds the lock until it answers. A screen that
+     * has not reported in within [LEGACY_LAUNCH_TIMEOUT_MS] was most likely blocked from starting, so it
+     * is started again before the row is given up on.
+     */
+    private suspend fun installLegacyAndAwait(
+        downloadId: Long,
+        tempFile: File,
+        step: MutableStateFlow<InstallStep>,
+    ) {
+        val shown = CompletableDeferred<Unit>().also { installerShown[downloadId] = it }
+        try {
+            repeat(LEGACY_LAUNCH_ATTEMPTS) {
+                val intent = Intent(context, ExtensionInstallActivity::class.java)
+                    .setDataAndType(tempFile.getUriCompat(context), APK_MIME)
+                    .putExtra(EXTRA_DOWNLOAD_ID, downloadId)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(intent)
+                if (withTimeoutOrNull(LEGACY_LAUNCH_TIMEOUT_MS) { shown.await() } != null) {
+                    step.first { it.isCompleted() }
+                    return
+                }
+            }
+            tempFile.delete()
+            step.value = InstallStep.Error("The system installer didn't open. Try again.")
+        } finally {
+            installerShown.remove(downloadId)
+        }
+    }
+
+    /** Called by the install screen once it is up, so the launch is known to have worked. */
+    fun onInstallerShown(downloadId: Long) {
+        installerShown[downloadId]?.complete(Unit)
+    }
+    // RK <--
+
     private fun installApkPrivately(downloadId: Long, tempFile: File, packageInfo: PackageInfo) {
         try {
             ExtensionLoader.installPrivateExtensionFile(context, tempFile, packageInfo)
@@ -219,5 +278,7 @@ class ExtensionInstaller(
     companion object {
         const val APK_MIME = "application/vnd.android.package-archive"
         const val EXTRA_DOWNLOAD_ID = "ExtensionInstaller.extra.DOWNLOAD_ID"
+        private const val LEGACY_LAUNCH_TIMEOUT_MS = 8_000L // RK
+        private const val LEGACY_LAUNCH_ATTEMPTS = 2 // RK
     }
 }

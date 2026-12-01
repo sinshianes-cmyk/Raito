@@ -75,4 +75,26 @@ class ChapterSwitchesTest {
 
         switches.requestFromPage(6L, activeChapterId = 4L).shouldBeNull()
     }
+
+    @Test
+    fun `a stray page of the chapter just left does not undo a pick of the next one`() {
+        switches.beginExplicit(targetChapterId = 13L, nowNanos = 0L)
+
+        switches.requestFromPage(12L, activeChapterId = 13L, nowNanos = 1L).shouldBeNull()
+    }
+
+    @Test
+    fun `a page of the chapter picked ends the settling`() {
+        switches.beginExplicit(targetChapterId = 13L, nowNanos = 0L)
+        switches.requestFromPage(13L, activeChapterId = 13L, nowNanos = 1L)
+
+        switches.requestFromPage(12L, activeChapterId = 13L, nowNanos = 2L).shouldNotBeNull()
+    }
+
+    @Test
+    fun `settling ends on its own so paging still switches chapters`() {
+        switches.beginExplicit(targetChapterId = 13L, nowNanos = 0L)
+
+        switches.requestFromPage(12L, activeChapterId = 13L, nowNanos = 2_000_000_000L).shouldNotBeNull()
+    }
 }

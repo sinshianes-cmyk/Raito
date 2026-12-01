@@ -16,7 +16,7 @@ A free and open source reader for Android. Manga and light novels live side by s
 
 <table>
   <tr>
-    <td align="center"><img src="./.github/readme-images/library.webp" width="230" alt="Library with All, Manga and Novels chips" /><br /><sub>Library</sub></td>
+    <td align="center"><img src="./.github/readme-images/library.webp" width="230" alt="Library" /><br /><sub>Library</sub></td>
     <td align="center"><img src="./.github/readme-images/updates.webp" width="230" alt="Updates tab" /><br /><sub>Updates</sub></td>
     <td align="center"><img src="./.github/readme-images/history.webp" width="230" alt="History tab" /><br /><sub>History</sub></td>
   </tr>

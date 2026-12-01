@@ -46,3 +46,11 @@ docs/dev/audits/*
 # local dev tooling
 .sweep-report.txt
 scripts/plugin-sweep.ps1
+
+# Release output and signing material (anchored: source packages named `release` must stay tracked)
+/release/
+/app/release/
+*.apk
+*.aab
+*.jks
+*.keystore

@@ -22,6 +22,8 @@
 
     <!-- Screen titles -->
     <string name="label_more">More</string>
+    <string name="pref_default_home_screen">Default home screen</string>
+    <string name="pref_default_home_screen_first">First in screens order</string>
     <string name="pref_screens_order">Screens order</string>
     <string name="pref_screens_order_summary">Choose the order of the tabs in the floating bar</string>
     <string name="action_move_up">Move up</string>

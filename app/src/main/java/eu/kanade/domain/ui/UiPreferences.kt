@@ -64,6 +64,10 @@ class UiPreferences(
     val tabOrder: Preference<String> = preferenceStore.getString("pref_tab_order", "library,updates,history,browse")
     // RK <--
 
+    // RK --> which tab the app opens on: "" = first in the order above, else library/updates/history/browse
+    val defaultHomeTab: Preference<String> = preferenceStore.getString("pref_default_home_tab", "")
+    // RK <--
+
     // RK --> Updates and History as one Recents tab, off so nothing moves until it is asked for
     // RK: a floating button on the library that reopens the series read last
     val showContinueButton: Preference<Boolean> = preferenceStore.getBoolean("pref_show_continue_button", false)

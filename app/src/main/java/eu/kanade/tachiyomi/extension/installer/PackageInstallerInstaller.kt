@@ -12,6 +12,9 @@ import android.content.pm.PackageInstaller
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentSanitizer
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.util.lang.use
 import eu.kanade.tachiyomi.util.system.getParcelableExtraCompat
@@ -58,8 +61,16 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                         return
                     }
                     userAction.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    // RK --> Android refuses a screen started while the app is in the background, and with
+                    //     no error. Right after the last confirm closes the app is not up yet, so the
+                    //     next one is held until it is, rather than lost.
+                    if (!isAppVisible()) {
+                        pendingConfirm = userAction
+                        return
+                    }
+                    // RK <--
                     try {
-                        service.startActivity(userAction)
+                        launchConfirm(userAction)
                     } catch (e: ActivityNotFoundException) {
                         // Some devices have the system installer's confirmation screen disabled or removed
                         // RK --> the error keeps its message, logged at error level (upstream-sync.md)
@@ -75,6 +86,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
                     }
                 }
                 PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                    pendingConfirm = null // RK
                     continueQueue(InstallStep.Idle)
                 }
                 PackageInstaller.STATUS_SUCCESS -> continueQueue(InstallStep.Installed)
@@ -92,6 +104,35 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
 
     @Volatile
     private var activeSession: Pair<Entry, Int>? = null
+
+    // RK -->
+    /** The confirm screen waiting for the app to come to the front. Cancels write it from any thread. */
+    @Volatile
+    private var pendingConfirm: Intent? = null
+
+    private fun isAppVisible() =
+        ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+
+    private fun launchConfirm(intent: Intent) {
+        pendingConfirm = null
+        service.startActivity(intent)
+    }
+
+    private val foregroundObserver = object : DefaultLifecycleObserver {
+        override fun onStart(owner: LifecycleOwner) {
+            val intent = pendingConfirm ?: return
+            try {
+                launchConfirm(intent)
+            } catch (e: ActivityNotFoundException) {
+                logcat(LogPriority.ERROR, e) { "Nothing can confirm the install" }
+                activeSession?.let { (_, sessionId) -> runCatching { packageInstaller.abandonSession(sessionId) } }
+                continueQueue(
+                    InstallStep.Error("Nothing on this device can confirm the install", e.stackTraceToString()),
+                )
+            }
+        }
+    }
+    // RK <--
 
     // Always ready
     override var ready = true
@@ -140,6 +181,7 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
     }
 
     override fun cancelEntry(entry: Entry): Boolean {
+        pendingConfirm = null // RK: a cancelled entry's held screen must not open later
         activeSession?.let { (activeEntry, sessionId) ->
             if (activeEntry == entry) {
                 return try {
@@ -155,12 +197,14 @@ class PackageInstallerInstaller(private val service: Service) : Installer(servic
     }
 
     override fun onDestroy() {
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(foregroundObserver) // RK
         service.unregisterReceiver(packageActionReceiver)
         scope.cancel()
         super.onDestroy()
     }
 
     init {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(foregroundObserver) // RK
         ContextCompat.registerReceiver(
             service,
             packageActionReceiver,

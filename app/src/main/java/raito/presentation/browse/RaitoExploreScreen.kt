@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import raito.presentation.components.ContentTypeFilterChips
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -113,6 +114,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 
 private val NavBarClearance = 112.dp
 
@@ -145,18 +147,21 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
     val isGrid by browseViewModel.exploreGrid.collectAsStateWithLifecycle()
     val suggestionsEnabled by browseViewModel.suggestionsEnabled.collectAsStateWithLifecycle()
     val suggestionsState by browseViewModel.suggestions.collectAsStateWithLifecycle()
-    val columns by browseViewModel.exploreColumns.collectAsStateWithLifecycle()
+    // Grid is always 4 sources per row now; the per-row option is gone
+    val columns = 4
     // One engine over both kinds: the pager filters per page, so a swipe never waits on a reload.
     LaunchedEffect(state.contentType) {
         if (state.contentType != ContentType.ALL) browseViewModel.setContentType(ContentType.ALL)
     }
-    // Manga only: the Novels switch is gone from this page, so there is one page
-    val pagerState = rememberPagerState(initialPage = 0) { 1 }
+    // Two pages (Manga / Novels) while novels are enabled, one while they are switched off
+    val novelsEnabled by remember { context.appGraph.raitoSourcePreferences.novelsEnabled }.collectAsState()
+    val startOnNovels = remember { novelsEnabled && browseViewModel.exploreNovels.value }
+    val pagerState = rememberPagerState(initialPage = if (startOnNovels) 1 else 0) { if (novelsEnabled) 2 else 1 }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collectLatest { browseViewModel.setExploreNovels(it == 1) }
     }
     val scope = rememberCoroutineScope()
-    val kindType = ContentType.MANGA
+    val kindType = if (novelsEnabled && pagerState.currentPage == 1) ContentType.NOVELS else ContentType.MANGA
 
     val header: @Composable () -> Unit = {
         Column {
@@ -170,6 +175,11 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                     Modifier.weight(1f),
                 ) { navigator.push(DownloadQueueScreen) }
             }
+            ContentTypeFilterChips(
+                selected = kindType,
+                onSelect = { type -> scope.launch { pagerState.animateScrollToPage(if (type == ContentType.NOVELS) 1 else 0) } },
+                types = listOf(ContentType.MANGA, ContentType.NOVELS),
+            )
             if (suggestionsEnabled) {
                 SuggestionsRow(
                     state = suggestionsState,
@@ -211,13 +221,12 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             ExploreSearchRow(
                 isGrid = isGrid,
-                columns = columns,
                 onSettings = { navigator.push(SettingsScreen()) },
                 onSearch = { navigator.push(EntryGlobalSearchScreen()) },
                 onFilter = { navigator.push(EntrySourcesFilterScreen(kindType)) },
                 onDisplay = browseViewModel::setExploreGrid,
-                onColumns = browseViewModel::setExploreColumns,
                 onManage = openManage,
+                onDownloadQueue = { navigator.push(DownloadQueueScreen) },
             )
             PullRefresh(
                 refreshing = isRefreshing,
@@ -247,8 +256,7 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                                 )
                             }
                         }
-                        else -> Column {
-                            header()
+                        else -> run {
                             SourcesList(
                                 items = sectionSources(rows),
                                 // Detailed list: the kind badge and each source's packaging are always shown
@@ -268,6 +276,7 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                                 },
                                 onClickPin = engine::togglePin,
                                 onLongClickItem = engine::showDialog,
+                                header = header,
                             )
                         }
                     }
@@ -315,13 +324,12 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
 @Composable
 private fun ExploreSearchRow(
     isGrid: Boolean,
-    columns: Int,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
     onFilter: () -> Unit,
     onDisplay: (grid: Boolean) -> Unit,
-    onColumns: (Int) -> Unit,
     onManage: () -> Unit,
+    onDownloadQueue: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var displayOpen by remember { mutableStateOf(false) }
@@ -378,21 +386,6 @@ private fun ExploreSearchRow(
                         radio = true,
                         onClick = { menuOpen = false; displayOpen = false; onDisplay(false) },
                     )
-                    ExpressiveMenuDivider()
-                    // Always shown: picking a count from list mode switches to the grid with it
-                    listOf(3, 4, 5).forEach { n ->
-                        ExpressiveMenuItem(
-                            text = "${stringResource(MR.strings.explore_menu_sources_per_row)}: $n",
-                            checked = isGrid && n == columns,
-                            radio = true,
-                            onClick = {
-                                menuOpen = false
-                                displayOpen = false
-                                if (!isGrid) onDisplay(true)
-                                onColumns(n)
-                            },
-                        )
-                    }
                 } else {
                     ExpressiveMenuItem(
                         text = stringResource(MR.strings.explore_menu_filter_sources),
@@ -404,6 +397,11 @@ private fun ExploreSearchRow(
                         leadingIcon = MaterialSymbols.RoundedFilled.ViewModule,
                         hasSubmenu = true,
                         onClick = { displayOpen = true },
+                    )
+                    ExpressiveMenuItem(
+                        text = stringResource(MR.strings.label_download_queue),
+                        leadingIcon = MaterialSymbols.Rounded.Download,
+                        onClick = { menuOpen = false; onDownloadQueue() },
                     )
                     ExpressiveMenuItem(
                         text = stringResource(MR.strings.explore_menu_manage_extensions),

@@ -651,16 +651,17 @@ class MangaViewModel(
             // RK: decided by the seed, before the first state, rather than from the loaded state as upstream
             // does, so the refresh flag the first frame shows is already the right one
             val fetch = seed.await()
-            // Fetch info-chapters when needed
-            if (fetch.details || fetch.chapters) {
-                fetchAllFromSource(
-                    manga = getMangaAndChapters.awaitManga(mangaId),
-                    manualFetch = false,
-                    fetchDetails = fetch.details,
-                    fetchChapters = fetch.chapters,
-                )
-                isRefreshingData.value = false
-            }
+            // RK --> the chapter list is checked on every open, so a new release shows without a pull to
+            // refresh. Details only when missing, as before. The indicator shows for the check like a pull.
+            isRefreshingData.value = true
+            fetchAllFromSource(
+                manga = getMangaAndChapters.awaitManga(mangaId),
+                manualFetch = false,
+                fetchDetails = fetch.details,
+                fetchChapters = true,
+            )
+            isRefreshingData.value = false
+            // RK <--
         }
     }
 
