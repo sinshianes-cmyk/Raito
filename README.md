@@ -14,6 +14,10 @@ A free and open source reader for Android. Manga and light novels live side by s
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0877d2?labelColor=27303D)](./LICENSE)
 ![Platform: Android](https://img.shields.io/badge/platform-Android%208.0%2B-3DDC84?labelColor=27303D)
 
+<a href="https://github.com/sinshianes-cmyk/Raito/releases/latest/download/app-universal-release.apk"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20APK-Latest%20release-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=27303D" alt="Download the latest Raito APK" height="64" /></a>
+
+## New app theme
+
 <table>
   <tr>
     <td align="center"><img src="./.github/readme-images/library.webp" width="230" alt="Library, poster view" /><br /><sub>Library</sub></td>
