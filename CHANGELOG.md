@@ -6,7 +6,7 @@ A release is grouped by the area it touches (Library, Reader, Tracking, ...), an
 
 Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-based releases onward. The earlier `1.9.7.5.x` versions tracked the upstream Yōkai release Raito was based on.
 
-## [Unreleased]
+## [released]
 
 ## [0.5.5]
 
