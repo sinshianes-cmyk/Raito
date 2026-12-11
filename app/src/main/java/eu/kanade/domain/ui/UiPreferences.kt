@@ -13,15 +13,15 @@ import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeFormatterBuilder
-import java.time.format.FormatStyle
-import java.util.Locale
 import logcat.LogPriority
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.util.system.logcat
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.format.FormatStyle
+import java.util.Locale
 
 @Inject
 @SingleIn(AppScope::class)
@@ -31,6 +31,37 @@ class UiPreferences(
 
     val appDisplaySize: Preference<AppDisplaySize> = preferenceStore.getEnum("pref_app_display_size", AppDisplaySize.MEDIUM) // RK
 
+    // RK --> DropSauce's UI scale (percent) and details backdrop. 100% is Raito's former Medium size, and the
+    // default follows whatever size was picked before so nothing jumps on update.
+    val uiScale: Preference<Int> = preferenceStore.getInt(
+        "pref_app_ui_scale",
+        when (appDisplaySize.get()) {
+            AppDisplaySize.SMALL -> 90
+            AppDisplaySize.MEDIUM -> 100
+            AppDisplaySize.LARGE -> 110
+        },
+    )
+    val detailsBackdrop: Preference<Boolean> = preferenceStore.getBoolean("pref_details_backdrop", true)
+    val detailsBackdropBlur: Preference<Int> = preferenceStore.getInt("pref_details_backdrop_blur", 2)
+    val browseLibraryBadge: Preference<Boolean> = preferenceStore.getBoolean("pref_browse_library_badge", true)
+    // RK <--
+
+    // RK --> DropSauce's details tabs, details style and search suggestions
+    val pagesTab: Preference<Boolean> = preferenceStore.getBoolean("pref_pages_tab", true)
+    /** -1 is "last used". */
+    val detailsTab: Preference<Int> = preferenceStore.getInt("pref_details_tab", -1)
+    val detailsLastTab: Preference<Int> = preferenceStore.getInt("pref_details_last_tab", 0)
+    val detailsStyle: Preference<eu.kanade.domain.ui.model.DetailsStyle> =
+        preferenceStore.getEnum("pref_details_style", eu.kanade.domain.ui.model.DetailsStyle.COMPACT)
+    val searchSuggestions: Preference<Set<String>> = preferenceStore.getStringSet(
+        "pref_search_suggestions",
+        eu.kanade.domain.ui.model.SearchSuggestionType.entries.map { it.name }.toSet(),
+    )
+    /** Newest first, one per line. App state: what was typed on this device. */
+    val recentSearches: Preference<String> =
+        preferenceStore.getString(Preference.appStateKey("recent_library_searches"), "")
+    // RK <--
+
     val themeMode: Preference<ThemeMode> = preferenceStore.getEnum("pref_theme_mode_key", ThemeMode.SYSTEM)
 
     val appTheme: Preference<AppTheme> = preferenceStore.getEnum(
@@ -39,7 +70,15 @@ class UiPreferences(
     )
 
     // RK: which launcher icon to show; see AppIconManager
-    val appIcon: Preference<AppIcon> = preferenceStore.getEnum("pref_app_icon", AppIcon.DEFAULT)
+    val appIcon: Preference<AppIcon> = preferenceStore.getEnum(
+        "pref_app_icon_v2",
+        // carried over from the four icons offered before
+        when (preferenceStore.getString("pref_app_icon", "").get()) {
+            "MONO_DARK", "MONO_LIGHT" -> AppIcon.MONO
+            "THEME" -> AppIcon.THEMED
+            else -> AppIcon.STATIC
+        },
+    )
 
     val themeDarkAmoled: Preference<Boolean> = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)
 

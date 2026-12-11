@@ -24,12 +24,16 @@ data class EntryBrowseItemUi(
     val title: String,
     val cover: Any,
     val favorite: Boolean,
+    val author: String? = null,
+    val genres: List<String>? = null,
 )
 
 fun Manga.toEntryBrowseUi() = EntryBrowseItemUi(
     title = title,
     cover = asMangaCover(),
     favorite = favorite,
+    author = author,
+    genres = genre,
 )
 
 /** [NovelItem] carries no library state or source, so the caller supplies its [stored] library row and [sourceId]. */
@@ -55,6 +59,17 @@ fun EntryBrowseGridCell(
 ) {
     val coverAlpha = if (ui.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f
     when (displayMode) {
+        LibraryDisplayMode.DetailedList -> raito.presentation.library.EntryDetailedListItem(
+            coverData = ui.cover,
+            title = ui.title,
+            author = ui.author,
+            genres = ui.genres,
+            coverAlpha = coverAlpha,
+            isSelected = isSelected,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            badges = { InLibraryBadge(enabled = ui.favorite) },
+        )
         LibraryDisplayMode.List -> MangaListItem(
             coverData = ui.cover,
             title = ui.title,

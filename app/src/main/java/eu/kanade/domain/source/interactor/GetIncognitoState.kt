@@ -10,7 +10,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import mihon.domain.extension.model.ContentWarning
+import raito.domain.source.NsfwIncognito
+import raito.domain.source.RaitoSourcePreferences
 import raito.domain.source.SourceKey // RK
 import raito.novel.source.isNovelAppSourceId // RK
 
@@ -19,10 +24,13 @@ class GetIncognitoState(
     private val basePreferences: BasePreferences,
     private val sourcePreferences: SourcePreferences,
     private val extensionManager: ExtensionManager,
+    private val raitoSourcePreferences: RaitoSourcePreferences, // RK
 ) {
     suspend fun await(sourceId: Long?): Boolean {
         if (basePreferences.incognitoMode.get()) return true
         if (sourceId == null) return false
+        // RK: DropSauce's "incognito for NSFW"
+        if (raitoSourcePreferences.nsfwIncognito.get() == NsfwIncognito.ENABLED && isNsfw(sourceId).first()) return true
         // RK: the package lookup moved into extensionPackage, which the SourceKey overloads share.
         val extensionPackage = extensionPackage(sourceId) ?: return false
 
@@ -72,18 +80,31 @@ class GetIncognitoState(
     private fun builtInPackage(sourceId: Long): String? = EH_PACKAGE.takeIf { sourceId in eHentaiSourceIds }
     // RK <--
 
+    // RK
+    fun isNsfw(sourceId: Long): Flow<Boolean> = extensionManager.loadedExtensionsFlow.map { extensions ->
+        extensions.any { extension ->
+            extension.contentWarning == ContentWarning.NSFW && extension.sources.any { it.id == sourceId }
+        }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class) // RK
     fun subscribe(sourceId: Long?): Flow<Boolean> {
         if (sourceId == null) return basePreferences.incognitoMode.changes()
 
         // RK: a built-in source resolves through builtInPackage, as await does.
         val packageFlow = builtInPackage(sourceId)?.let(::flowOf)
             ?: extensionManager.getExtensionPackageAsFlow(sourceId)
+        // RK
+        val nsfw = raitoSourcePreferences.nsfwIncognito.changes().flatMapLatest {
+            if (it == NsfwIncognito.ENABLED) isNsfw(sourceId) else flowOf(false)
+        }
         return combine(
             basePreferences.incognitoMode.changes(),
             sourcePreferences.incognitoExtensions.changes(),
             packageFlow, // RK
-        ) { incognito, incognitoExtensions, extensionPackage ->
-            incognito || (extensionPackage in incognitoExtensions)
+            nsfw, // RK
+        ) { incognito, incognitoExtensions, extensionPackage, isNsfw ->
+            incognito || isNsfw || (extensionPackage in incognitoExtensions)
         }
             .distinctUntilChanged()
     }

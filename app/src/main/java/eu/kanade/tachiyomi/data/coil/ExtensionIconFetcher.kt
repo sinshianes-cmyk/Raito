@@ -42,7 +42,18 @@ class ExtensionIconFetcher(
         val appInfo = ExtensionLoader.getExtensionPackageInfoFromPkgName(context, pkgName)?.applicationInfo
             ?: error("Extension $pkgName isn't installed")
         val drawable: Drawable = if (density == null) {
-            appInfo.loadIcon(context.packageManager)
+            // RK: loadIcon can hand back a themed/monochrome icon (white glyph, no colours) that follows the phone's
+            // theme; read the extension's own icon resource instead so the real source icon always shows.
+            val raw = runCatching {
+                context.packageManager.getResourcesForApplication(appInfo)
+                    .getDrawableForDensity(appInfo.icon, android.util.DisplayMetrics.DENSITY_XXXHIGH, null)
+            }.getOrNull()
+            val real = if (raw is android.graphics.drawable.AdaptiveIconDrawable && raw.background != null && raw.foreground != null) {
+                android.graphics.drawable.LayerDrawable(arrayOf(raw.background, raw.foreground))
+            } else {
+                raw
+            }
+            real ?: appInfo.loadIcon(context.packageManager)
         } else {
             context.packageManager.getResourcesForApplication(appInfo)
                 .getDrawableForDensity(appInfo.icon, density, null)

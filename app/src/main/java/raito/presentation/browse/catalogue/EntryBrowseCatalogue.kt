@@ -176,7 +176,7 @@ private fun StandardRows(
         }
     }
 
-    if (displayMode == LibraryDisplayMode.List) {
+    if (displayMode == LibraryDisplayMode.List || displayMode == LibraryDisplayMode.DetailedList) {
         LazyColumn(contentPadding = contentPadding + PaddingValues(vertical = 8.dp)) {
             if (rows.loadState.prepend is LoadState.Loading) item { BrowseSourceLoadingItem() }
             items(count = rows.itemCount, key = rows.itemKey { it.key }) { cell(it) }

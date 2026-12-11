@@ -61,6 +61,10 @@ class NetworkPreferences(
     val flareSolverrPassword: Preference<String> =
         preferenceStore.getString(Preference.privateKey("flaresolverr_password"), "")
 
+    // RK: DropSauce's "intercept Cloudflare", per host
+    val replayChallengeHosts: Preference<Set<String>> =
+        preferenceStore.getStringSet("cloudflare_replay_hosts", emptySet())
+
     val enableTurnstileSolver: Preference<Boolean> = preferenceStore.getBoolean("enable_turnstile_solver", false)
 
     val enableTurnstileBackgroundSolver: Preference<Boolean> =

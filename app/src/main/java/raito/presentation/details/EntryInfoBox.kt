@@ -1,18 +1,12 @@
 package raito.presentation.details
 
-import raito.domain.author.authorNamesMatch
-import raito.presentation.author.LocalAuthorSearch
-import raito.domain.author.splitAuthorNames
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,15 +29,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -51,13 +48,17 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import exh.debug.LocalCoverImagesHidden
+import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Person
 import mihon.icons.materialsymbols.roundedfilled.Brush
 import raito.data.coil.withCoverFallbacks
+import raito.domain.author.authorNamesMatch
+import raito.domain.author.splitAuthorNames
 import raito.domain.novel.model.Novel
 import raito.domain.novel.model.NovelCover
 import raito.domain.novel.model.asNovelCover
+import raito.presentation.author.LocalAuthorSearch
 import raito.presentation.browse.components.MissingSourceIcon
 import raito.presentation.components.entryStatusIcon
 import raito.presentation.components.entryStatusRes
@@ -67,6 +68,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 /**
@@ -146,11 +148,29 @@ fun EntryInfoBox(
         // DropSauce backdrop: the cover blown up and blurred, fading into the surface
         val surface = MaterialTheme.colorScheme.background
         // The backdrop is the cover image too, so hiding covers from the debug menu drops it.
-        if (!LocalCoverImagesHidden.current) {
+        val context = LocalContext.current
+        // previews and screenshot tests have no app graph, so they get the defaults
+        val uiPreferences = remember { runCatching { context.appGraph.uiPreferences }.getOrNull() }
+        val showBackdrop = uiPreferences?.detailsBackdrop?.collectAsState()?.value ?: true
+        val blur = uiPreferences?.detailsBackdropBlur?.collectAsState()?.value ?: 2
+        if (showBackdrop && !LocalCoverImagesHidden.current) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(header.cover)
-                    .size(64, 96) // RK: perf: a small copy upscaled with smoothing replaces the 36dp blur render effect
+                    // RK: perf: a small copy upscaled with smoothing stands in for a blur render effect,
+                    // so the blur amount is how small the decoded copy is: none, light, default
+                    .size(
+                        when (blur) {
+                            0 -> 400
+                            1 -> 160
+                            else -> 64
+                        },
+                        when (blur) {
+                            0 -> 600
+                            1 -> 240
+                            else -> 96
+                        },
+                    )
                     .crossfade(true)
                     .build(),
                 contentDescription = null,
@@ -175,7 +195,8 @@ fun EntryInfoBox(
         }
 
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            if (!isTabletUi) {
+            val style = uiPreferences?.detailsStyle?.collectAsState()?.value
+            if (!isTabletUi && style != eu.kanade.domain.ui.model.DetailsStyle.EXPRESSIVE) {
                 EntryTitlesSmall(
                     appBarPadding = appBarPadding,
                     header = header,

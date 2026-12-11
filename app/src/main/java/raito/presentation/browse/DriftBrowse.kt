@@ -117,6 +117,7 @@ import kotlinx.coroutines.CancellationException
 import raito.domain.library.ContentType
 import raito.domain.library.labelRes
 import raito.domain.recommendation.RelatedMangaCandidate
+import raito.domain.source.SourcesSortOrder
 import raito.domain.suggestions.SuggestionsState
 import raito.presentation.browse.source.BrowseSourceRow
 import raito.presentation.drift.DriftPill
@@ -137,8 +138,6 @@ class DriftFeedItem(
 )
 
 private val DriftBrowseBase = Color(0xFF0F0E16)
-
-private fun BrowseSourceRow.isLocalSource(): Boolean = key is SourceKey.Manga && (source as Source).isLocal()
 
 private fun sourceColors(name: String): Pair<Color, Color> {
     val hue = (name.hashCode().absoluteValue % 360).toFloat()
@@ -163,8 +162,23 @@ fun DriftBrowseContent(
     onDownloadQueue: () -> Unit,
     onFilter: () -> Unit,
     modifier: Modifier = Modifier,
+    // RK: the same Explore settings the Material Browse honours: sort order, recent sources and grid columns
+    sortOrder: SourcesSortOrder = SourcesSortOrder.ALPHABETIC,
+    recentSources: List<String> = emptyList(),
+    columns: Int = 3,
 ) {
-    val sources = remember(rows, kind) { rows.filter { it.key.contentType == kind && !it.isUsedLast && !it.isLocalSource() } }
+    val perRow = columns.coerceIn(2, 5)
+    // RK: the Local source is a source like any other (the Material grid lists it), so it is not left out here
+    val sources = remember(rows, kind, sortOrder, recentSources) {
+        rows.filter { it.key.contentType == kind && !it.isUsedLast }.let { unsorted ->
+            when (sortOrder) {
+                SourcesSortOrder.ALPHABETIC -> unsorted.sortedBy { it.name.lowercase() }
+                SourcesSortOrder.LAST_USED -> unsorted.sortedBy {
+                    recentSources.indexOf(it.key.serialize()).let { i -> if (i < 0) Int.MAX_VALUE else i }
+                }
+            }
+        }
+    }
     Box(modifier.fillMaxSize().driftBackdrop()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -188,10 +202,10 @@ fun DriftBrowseContent(
                     }
                 }
             }
-            itemsIndexed(sources.chunked(3), key = { _, chunk -> chunk.first().key.toString() }) { _, chunk ->
+            itemsIndexed(sources.chunked(perRow), key = { _, chunk -> chunk.first().key.toString() }) { _, chunk ->
                 Row(
                     Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (perRow > 3) 8.dp else 12.dp),
                 ) {
                     chunk.forEach { row ->
                         SourceTile(
@@ -201,7 +215,7 @@ fun DriftBrowseContent(
                             onLongClick = { onSourceOptions(row) },
                         )
                     }
-                    repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
+                    repeat(perRow - chunk.size) { Box(Modifier.weight(1f)) }
                 }
             }
         }

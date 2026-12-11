@@ -36,7 +36,7 @@ import java.io.File
 
 @AssistedInject
 class NewUpdateScreenModel(
-    @Assisted changelogInfo: String,
+    @Assisted private val changelogInfo: String,
     @Assisted private val downloadLink: String,
     private val context: Context,
     private val network: NetworkHelper,
@@ -104,7 +104,10 @@ class NewUpdateScreenModel(
         preferences.skippedAppUpdate.set(versionName)
     }
 
-    fun installUpdate() {
+    fun installUpdate(versionName: String) {
+        // RK: kept for after the install, when the new version opens a What's new dialog with these notes
+        preferences.pendingWhatsNewVersion.set(versionName)
+        preferences.pendingWhatsNewInfo.set(changelogInfo)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkFile.getUriCompat(context), ExtensionInstaller.APK_MIME)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION

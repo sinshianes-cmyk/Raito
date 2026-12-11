@@ -65,6 +65,19 @@ class RaitoSourcePreferences(
     val exploreGrid: Preference<Boolean> = preferenceStore.getBoolean("raito_explore_grid", true)
     /** Which kind the Explore page last showed. */
     val exploreNovels: Preference<Boolean> = preferenceStore.getBoolean("raito_explore_novels", false)
+    // DropSauce's extension layout and order. The default follows the grid/list switch it replaces.
+    val exploreLayout: Preference<ExtensionLayout> = preferenceStore.getEnum(
+        "raito_explore_layout",
+        if (preferenceStore.getBoolean("raito_explore_grid", true).get()) ExtensionLayout.GRID else ExtensionLayout.LIST,
+    )
+    val sourcesSortOrder: Preference<SourcesSortOrder> =
+        preferenceStore.getEnum("raito_sources_sort", SourcesSortOrder.ALPHABETIC)
+
+    /** Source keys, newest first, one per line. App state. */
+    val recentSources: Preference<String> =
+        preferenceStore.getString(Preference.appStateKey("raito_recent_sources"), "")
+    val nsfwIncognito: Preference<NsfwIncognito> = preferenceStore.getEnum("raito_nsfw_incognito", NsfwIncognito.ASK)
+
     val exploreGridColumns: Preference<Int> = preferenceStore.getInt("raito_explore_grid_columns", 4)
 
     // region Feed
@@ -294,3 +307,9 @@ class RaitoSourcePreferences(
 fun SourcePreferences.carryShowNsfwSource(show: Boolean) {
     if (show) enabledContentWarnings.delete() else enabledContentWarnings.set(setOf(ContentWarning.SAFE))
 }
+
+enum class ExtensionLayout { CHIPS, GRID, LIST }
+
+enum class SourcesSortOrder { ALPHABETIC, LAST_USED }
+
+enum class NsfwIncognito { ENABLED, ASK, DISABLED }

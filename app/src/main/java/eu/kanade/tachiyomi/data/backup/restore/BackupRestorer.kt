@@ -231,8 +231,23 @@ class BackupRestorer(
 
     // RK --> once the rest is back: the backup repos the user trusted, then the apps and plugins it lacks
     private suspend fun restoreExtensions(summary: BackupSummary, options: RestoreOptions, trusted: ApprovedRepos) {
+        // Sandbox extensions the backup recorded bring back the repo they were installed from on their own, so a
+        // fresh install (or an auto-backup restore, which has no trust screen) needs no manual search and install.
+        // The repo is still only added while it signs with the key the backup recorded; repos the user trusted
+        // on the Restore screen win.
+        val sandboxRepoUrls = if (options.extensions) {
+            summary.backupExtensions.filter { it.isPrivate && it.repoUrl.isNotEmpty() }.mapTo(HashSet()) { it.repoUrl }
+        } else {
+            emptySet()
+        }
+        val autoTrusted = ApprovedRepos(
+            apps = summary.backupExtensionStores
+                .filter { it.indexUrl in sandboxRepoUrls && it.signingKey.isNotEmpty() }
+                .associate { it.indexUrl to it.signingKey } + trusted.apps,
+            plugins = trusted.plugins,
+        )
         restoreIsolated("extension repos") {
-            restoreExtensionInstaller.addTrusted(trusted).forEach { errors.add(Date() to it) }
+            restoreExtensionInstaller.addTrusted(autoTrusted).forEach { errors.add(Date() to it) }
         }
         if (!options.extensions) return
         notifier.showRestoreProgress(

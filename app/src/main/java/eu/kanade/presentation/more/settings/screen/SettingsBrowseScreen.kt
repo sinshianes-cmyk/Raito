@@ -1,32 +1,31 @@
 package eu.kanade.presentation.more.settings.screen
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
-import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.lifecycle.lifecycleScope
-import eu.kanade.domain.base.BasePreferences
-import eu.kanade.presentation.components.AlertDialog
-import eu.kanade.tachiyomi.ui.home.HomeScreen
-import eu.kanade.tachiyomi.util.system.isShizukuInstalled
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.base.BasePreferences
+import eu.kanade.presentation.components.AlertDialog
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.source.AndroidSourceManager
+import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
+import eu.kanade.tachiyomi.util.system.isShizukuInstalled
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.domain.extension.model.ContentWarning
 import raito.presentation.browse.repos.RepositoriesScreen
@@ -34,6 +33,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 object SettingsBrowseScreen : SearchableSettings {
 
@@ -102,7 +102,7 @@ object SettingsBrowseScreen : SearchableSettings {
                 },
             )
         }
-        val exploreGrid by raitoSourcePreferences.exploreGrid.collectPreferenceAsState()
+        val exploreLayout by raitoSourcePreferences.exploreLayout.collectPreferenceAsState()
         // RK: Drift's Browse is always its tile grid, so the grid/list switch and the per-row count are Material-only
         val driftTheme = androidx.compose.ui.platform.LocalContext.current.appGraph.uiPreferences.appTheme
             .collectPreferenceAsState().value.drift
@@ -152,6 +152,15 @@ object SettingsBrowseScreen : SearchableSettings {
                         },
                     ),
                     Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_migrate_extensions),
+                        subtitle = stringResource(MR.strings.pref_migrate_extensions_summary),
+                        onClick = { navigator.push(raito.presentation.migrate.flow.MigrateExtensionsScreen()) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(MR.strings.pref_test_extensions),
+                        onClick = { navigator.push(raito.presentation.browse.extension.ExtensionTestScreen()) },
+                    ),
+                    Preference.PreferenceItem.TextPreference(
                         title = stringResource(MR.strings.ext_revoke_trust),
                         onClick = { trustExtension.revokeAll() },
                     ),
@@ -163,16 +172,28 @@ object SettingsBrowseScreen : SearchableSettings {
                 title = stringResource(MR.strings.pref_extensions_layout),
                 visible = !driftTheme,
                 preferenceItems = listOf(
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = raitoSourcePreferences.exploreGrid,
-                        title = stringResource(MR.strings.pref_extensions_grid),
-                        subtitle = stringResource(MR.strings.pref_extensions_grid_summary),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = raitoSourcePreferences.sourcesSortOrder,
+                        entries = mapOf(
+                            raito.domain.source.SourcesSortOrder.ALPHABETIC to stringResource(MR.strings.sort_by_name),
+                            raito.domain.source.SourcesSortOrder.LAST_USED to stringResource(MR.strings.sort_last_used),
+                        ),
+                        title = stringResource(MR.strings.action_sort),
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = raitoSourcePreferences.exploreLayout,
+                        entries = mapOf(
+                            raito.domain.source.ExtensionLayout.CHIPS to stringResource(MR.strings.layout_chips),
+                            raito.domain.source.ExtensionLayout.GRID to stringResource(MR.strings.layout_grid),
+                            raito.domain.source.ExtensionLayout.LIST to stringResource(MR.strings.action_display_list),
+                        ),
+                        title = stringResource(MR.strings.pref_extensions_layout),
                     ),
                     Preference.PreferenceItem.ListPreference(
                         preference = raitoSourcePreferences.exploreGridColumns,
                         entries = listOf(3, 4, 5).associateWith { it.toString() },
                         title = stringResource(MR.strings.pref_extensions_per_row),
-                        visible = exploreGrid,
+                        visible = exploreLayout == raito.domain.source.ExtensionLayout.GRID,
                     ),
                 ),
             ),
@@ -239,10 +260,22 @@ object SettingsBrowseScreen : SearchableSettings {
                             AndroidSourceManager.DELEGATED_SOURCE_NAMES.joinToString(),
                         ),
                     ),
-                    Preference.PreferenceItem.SwitchPreference(
+                    Preference.PreferenceItem.ListPreference(
                         preference = raitoSourcePreferences.defaultListingLatest,
-                        title = stringResource(MR.strings.pref_default_listing_latest),
-                        subtitle = stringResource(MR.strings.pref_default_listing_latest_summary),
+                        entries = mapOf(
+                            false to stringResource(MR.strings.popular),
+                            true to stringResource(MR.strings.latest),
+                        ),
+                        title = stringResource(MR.strings.pref_default_browse_order),
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = raitoSourcePreferences.nsfwIncognito,
+                        entries = mapOf(
+                            raito.domain.source.NsfwIncognito.ENABLED to stringResource(MR.strings.action_enable),
+                            raito.domain.source.NsfwIncognito.ASK to stringResource(MR.strings.ask_every_time),
+                            raito.domain.source.NsfwIncognito.DISABLED to stringResource(MR.strings.action_disable),
+                        ),
+                        title = stringResource(MR.strings.pref_incognito_nsfw),
                     ),
                     Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.content_warnings_info)),
                 ),

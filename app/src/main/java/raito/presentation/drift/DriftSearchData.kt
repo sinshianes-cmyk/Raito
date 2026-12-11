@@ -16,6 +16,15 @@ internal object DriftDetailsRequest {
     val title = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 }
 
+/**
+ * What Drift's top bar is searching and which screen it searches: each screen (History, Browse) reads this
+ * and filters itself, so results keep that screen's own look, covers included.
+ */
+internal object DriftScreenSearch {
+    val query = kotlinx.coroutines.flow.MutableStateFlow("")
+    val target = kotlinx.coroutines.flow.MutableStateFlow("")
+}
+
 /** A title in the library, as the search overlay lists it. */
 internal class DriftTitleHit(val title: String, val genres: List<String>)
 

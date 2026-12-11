@@ -25,6 +25,20 @@ fun LibraryItemCell(
     val coverData = libraryCoverModel(item)
     val onContinueReading = continueReadingFor(item, onClickContinueReading)
     when (displayMode) {
+        LibraryDisplayMode.DetailedList -> EntryDetailedListItem(
+            coverData = coverData,
+            title = title,
+            author = item.libraryManga.manga.author,
+            genres = item.libraryManga.manga.genre,
+            isSelected = isSelected,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            badges = {
+                LibraryCoverStartBadges(item)
+                LibraryCoverEndBadges(item)
+            },
+            onContinueReading = onContinueReading,
+        )
         LibraryDisplayMode.List -> MangaListItem(
             coverData = coverData,
             title = title,

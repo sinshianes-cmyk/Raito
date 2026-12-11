@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -22,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState // RK
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,8 +28,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -56,9 +56,9 @@ import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
+import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.channels.Channel
@@ -74,8 +74,6 @@ import raito.domain.entry.EntryId
 import raito.domain.library.ContentType
 import raito.domain.library.singleContentType
 import raito.domain.library.sortForCategory
-import raito.presentation.library.LocalLibraryProgressMode
-import raito.presentation.more.rememberOpenSettings
 import raito.presentation.browse.globalsearch.EntryGlobalSearchScreen
 import raito.presentation.components.ContentTypeFilterChips
 import raito.presentation.components.cachedAnimatedVector
@@ -88,6 +86,7 @@ import raito.presentation.library.LibraryEngine
 import raito.presentation.library.LibraryScreenState
 import raito.presentation.library.LibrarySettingsSheet
 import raito.presentation.library.LibrarySettingsTab
+import raito.presentation.library.LocalLibraryProgressMode
 import raito.presentation.library.RaitoLibraryContent
 import raito.presentation.library.RaitoLibraryHopperOverlay
 import raito.presentation.library.libraryToolbarTitle
@@ -98,6 +97,7 @@ import raito.presentation.library.sortLabelRes
 import raito.presentation.library.updateerror.UpdateErrorsScreen
 import raito.presentation.library.visualLabel
 import raito.presentation.migrate.flow.EntryMigrationSourcePickScreen
+import raito.presentation.more.rememberOpenSettings
 import raito.presentation.novel.details.NovelScreen
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
@@ -111,6 +111,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState // RK
 
 data object LibraryTab : Tab {
 
@@ -192,12 +193,29 @@ data object LibraryTab : Tab {
         val activeSearchQuery = libState.searchQuery
         val activeIsLibraryEmpty = libState.isLibraryEmpty
         val activeIsLoading = libState.isLoading || assembled == null
-        val activeGetItems: (LibraryBucket) -> List<LibraryItem> =
+        // RK: DropSauce's extension filter. Empty means every extension.
+        var extensionFilter by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+        val allGetItems: (LibraryBucket) -> List<LibraryItem> =
             assembled?.let { it::itemsFor } ?: { emptyList() }
+        val activeGetItems: (LibraryBucket) -> List<LibraryItem> = { bucket ->
+            val items = allGetItems(bucket)
+            if (extensionFilter.isEmpty()) {
+                items
+            } else {
+                items.filter { it.entryId is raito.domain.entry.EntryId.Manga && it.libraryManga.manga.source in extensionFilter }
+            }
+        }
         val activeGetItemCount: (LibraryBucket) -> Int? =
             assembled?.let { it::countFor } ?: { null }
         val onSearch: (String?) -> Unit = { engine.search(libraryContentType, it) }
         val activeSelectionMode = activeSelection.isNotEmpty()
+        // RK: the rows as last seen with no search typed, for the search suggestions
+        var unfilteredItems by remember { mutableStateOf(emptyList<LibraryItem>()) }
+        LaunchedEffect(assembled, activeSearchQuery.isNullOrEmpty()) {
+            if (activeSearchQuery.isNullOrEmpty()) {
+                unfilteredItems = activeBuckets.flatMap(allGetItems).distinctBy { it.entryId }
+            }
+        }
         val activeHasActiveFilters = libState.hasActiveFilters
         // RK: the toolbar's whole-library count, over the assembled list rather than the manga model's
         // favorites (which under All counted only one of the two content types). Distinct because an
@@ -505,6 +523,21 @@ data object LibraryTab : Tab {
                             // For scroll overlay when no tab
                             scrollBehavior = scrollBehavior.takeIf { !display.showCategoryTabs },
                         )
+                        raito.presentation.library.LibraryExtensionFilter(
+                            library = unfilteredItems,
+                            selected = extensionFilter,
+                            onSelect = { extensionFilter = it },
+                            modifier = Modifier.background(chipBackground),
+                        )
+                        // RK: DropSauce's search suggestions, while the search field is open
+                        if (activeSearchQuery != null) {
+                            raito.presentation.library.LibrarySearchSuggestions(
+                                query = activeSearchQuery,
+                                library = unfilteredItems,
+                                onQuery = { onSearch(it) },
+                                modifier = Modifier.background(chipBackground),
+                            )
+                        }
                         // RK: all three chips since the All view landed; the component's default order is
                         // All, Manga, Novels (ContentType.entries).
                         ContentTypeFilterChips(
@@ -877,6 +910,12 @@ data object LibraryTab : Tab {
                 }
             }
             launch {
+                // RK: Drift's top bar types straight into the library, keeping the chip the user picked
+                inlineQueryEvent.receiveAsFlow().collect { query ->
+                    engine.search(engine.contentType.value, query)
+                }
+            }
+            launch {
                 requestSettingsSheetEvent.receiveAsFlow()
                     .collectLatest { engine.openSettingsDialog(engine.contentType.value) }
             }
@@ -888,6 +927,11 @@ data object LibraryTab : Tab {
     private val queryEvent = Channel<Pair<String, ContentType>>()
     suspend fun search(query: String, contentType: ContentType) =
         queryEvent.send(query to contentType)
+
+    private val inlineQueryEvent = Channel<String>(Channel.CONFLATED)
+    fun searchInline(query: String) {
+        inlineQueryEvent.trySend(query)
+    }
 
     // For opening settings sheet in LibraryController
     private val requestSettingsSheetEvent = Channel<Unit>()

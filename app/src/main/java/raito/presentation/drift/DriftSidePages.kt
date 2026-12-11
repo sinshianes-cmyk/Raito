@@ -26,6 +26,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
+import kotlin.math.hypot
 
 /** Sentinel for "no page is moving". */
 const val NO_PAGE = Int.MIN_VALUE
@@ -243,6 +249,16 @@ fun DriftSidePageHost(c: DriftSideController) {
             .onGloballyPositioned { hostTop = it.positionInRoot().y }
             .driftSideSwipe(c),
     ) {
+        // RK: Browse dims as the page blooms over it, and clears as it folds back into its icon
+        if (c.moving != NO_PAGE && c.motion == PageMotion.Reveal) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .zIndex(1.5f)
+                    .graphicsLayer { alpha = 0.55f * c.currentProgress().coerceIn(0f, 1f) }
+                    .background(Color.Black),
+            )
+        }
         for (page in SIDE_SUGGESTIONS..SIDE_EXTENSIONS) {
             if (page != c.moving && page != c.base && page != c.shown) continue
             val z = when {
@@ -257,9 +273,19 @@ fun DriftSidePageHost(c: DriftSideController) {
                     .zIndex(z)
                     .then(
                         when {
+                            // RK: a round bloom out of the icon: the page fades up and settles from slightly smaller
+                            // as a circle opens from the icon, instead of a hard rectangle stretching across the screen.
                             page == c.moving && c.motion == PageMotion.Reveal -> Modifier.graphicsLayer {
-                                shape = RevealShape(c.currentProgress(), c.originY - hostTop)
+                                val p = c.currentProgress().coerceIn(0f, 1f)
+                                val originX = size.width - DriftRailWidth.toPx() / 2f
+                                val originY = (c.originY - hostTop).coerceIn(0f, size.height)
+                                shape = BloomReveal(p, originX, originY)
                                 clip = true
+                                transformOrigin = TransformOrigin(originX / size.width.coerceAtLeast(1f), originY / size.height.coerceAtLeast(1f))
+                                val settle = 0.9f + 0.1f * p
+                                scaleX = settle
+                                scaleY = settle
+                                alpha = (p * 2.4f).coerceIn(0f, 1f)
                             }
                             page == c.moving -> Modifier.graphicsLayer {
                                 translationX = size.width * (1f - c.currentProgress())
@@ -297,6 +323,25 @@ private class RevealShape(private val progress: Float, private val originY: Floa
                 cornerRadius = CornerRadius(radius, radius),
             ),
         )
+    }
+}
+
+/**
+ * A circle centred on the rail icon that grows until it covers the whole area: it starts as the icon's own round
+ * button and ends past the farthest corner, so the page opens like a ripple and folds back into the icon the same way.
+ */
+private class BloomReveal(private val progress: Float, private val cx: Float, private val cy: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val start = with(density) { 24.dp.toPx() }
+        val reach = maxOf(
+            hypot(cx, cy),
+            hypot(size.width - cx, cy),
+            hypot(cx, size.height - cy),
+            hypot(size.width - cx, size.height - cy),
+        )
+        val p = progress.coerceIn(0f, 1f)
+        val r = start + (reach - start) * p
+        return Outline.Generic(Path().apply { addOval(Rect(cx - r, cy - r, cx + r, cy + r)) })
     }
 }
 

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -406,6 +407,42 @@ class MainActivity : BaseActivity() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
 
+        // RK --> What's new: the notes of the update that was just installed, shown once on its first start
+        var whatsNew by remember {
+            val version = preferences.pendingWhatsNewVersion.get().trim().removePrefix("v")
+            val info = preferences.pendingWhatsNewInfo.get()
+            mutableStateOf(
+                if (info.isNotBlank() && version == eu.kanade.tachiyomi.BuildConfig.VERSION_NAME) version to info else null,
+            )
+        }
+        whatsNew?.let { (version, info) ->
+            val closeWhatsNew = {
+                preferences.pendingWhatsNewVersion.set("")
+                preferences.pendingWhatsNewInfo.set("")
+                whatsNew = null
+            }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = closeWhatsNew,
+                title = { androidx.compose.material3.Text(stringResource(MR.strings.whats_new_title, version)) },
+                text = {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    ) {
+                        eu.kanade.presentation.manga.components.MarkdownRender(
+                            content = info,
+                            flavour = remember { org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor() },
+                        )
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = closeWhatsNew) {
+                        androidx.compose.material3.Text(stringResource(MR.strings.action_ok))
+                    }
+                },
+            )
+        }
+        // RK <--
+
         // RK --> the release popup: shown on every launch while a newer GitHub release exists, until the
         // user ticks "don't show next time" (which skips that version) or leaves for this session
         var pendingUpdate by remember { mutableStateOf<GetApplicationRelease.Result.NewUpdate?>(null) }
@@ -423,6 +460,20 @@ class MainActivity : BaseActivity() {
                 text = {
                     androidx.compose.foundation.layout.Column {
                         androidx.compose.material3.Text(update.release.version)
+                        // RK: the GitHub release notes, right in the popup and not only after Download now
+                        if (update.release.info.isNotBlank()) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = androidx.compose.ui.Modifier
+                                    .padding(top = 12.dp)
+                                    .heightIn(max = 320.dp)
+                                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                            ) {
+                                eu.kanade.presentation.manga.components.MarkdownRender(
+                                    content = update.release.info,
+                                    flavour = remember { org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor() },
+                                )
+                            }
+                        }
                         androidx.compose.foundation.layout.Row(
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                             modifier = androidx.compose.ui.Modifier

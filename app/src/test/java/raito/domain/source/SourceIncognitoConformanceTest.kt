@@ -72,7 +72,10 @@ class SourceIncognitoConformanceTest {
         }
         val basePreferences = mockk<BasePreferences> { every { incognitoMode } returns preference(false) }
         val sourcePreferences = mockk<SourcePreferences> { every { incognitoExtensions } returns preference(stored) }
-        return GetIncognitoState(basePreferences, sourcePreferences, extensionManager)
+        val raitoPreferences = mockk<RaitoSourcePreferences> {
+            every { nsfwIncognito } returns preference(NsfwIncognito.DISABLED)
+        }
+        return GetIncognitoState(basePreferences, sourcePreferences, extensionManager, raitoPreferences)
     }
 
     private fun <T> preference(value: T) = mockk<Preference<T>> {

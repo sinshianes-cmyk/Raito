@@ -99,7 +99,10 @@ import mihon.icons.materialsymbols.rounded.FilterList
 import raito.domain.entry.EntryId
 import raito.domain.library.ContentType
 import raito.domain.library.labelRes
+import raito.presentation.library.CoverBadgeRow
 import raito.presentation.library.LibraryBucket
+import raito.presentation.library.LibraryCoverEndBadges
+import raito.presentation.library.LibraryCoverStartBadges
 import raito.presentation.library.libraryCoverModel
 import raito.presentation.library.visualLabel
 import tachiyomi.i18n.MR
@@ -138,7 +141,14 @@ fun DriftLibraryContent(
     val novelsEnabled by remember { libraryContext.appGraph.raitoSourcePreferences.novelsEnabled }.collectAsState()
     // RK: Drift's own display mode and the overlay switches it honours, read live so the settings sheet applies at once
     val layout by remember { libraryContext.appGraph.uiPreferences.driftLibraryLayout }.collectAsState()
-    val showUnread by remember { libraryContext.appGraph.libraryPreferences.unreadBadge }.collectAsState()
+    val showCountsOnPills by remember { libraryContext.appGraph.libraryPreferences.categoryNumberOfItems }.collectAsState()
+    // RK: the same columns setting as the Material grid, per orientation; 0 is Auto
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val columnsPref = remember(isLandscape) {
+        libraryContext.appGraph.libraryPreferences.let { if (isLandscape) it.landscapeColumns else it.portraitColumns }
+    }
+    val columnSetting by columnsPref.collectAsState()
     var bucketIndex by rememberSaveable { mutableIntStateOf(0) }
     val index = bucketIndex.coerceIn(0, (buckets.size - 1).coerceAtLeast(0))
     if (buckets.isEmpty()) return
@@ -173,7 +183,7 @@ fun DriftLibraryContent(
                     DriftLibraryGrid(
                         items = items,
                         selection = selection,
-                        showUnread = showUnread,
+                        columns = if (columnSetting > 0) columnSetting else if (isLandscape) 4 else 2,
                         onClick = { onClick(bucket, it) },
                         onLongClick = { onLongClick(bucket, it) },
                     )
@@ -219,7 +229,6 @@ fun DriftLibraryContent(
                     onClick = { onClick(bucket, item) },
                     onLongClick = { onLongClick(bucket, item) },
                     onContinue = onContinue?.let { go -> { go(item) } },
-                    showUnread = showUnread,
                 )
             }
             }
@@ -272,7 +281,8 @@ fun DriftLibraryContent(
             item { DriftPill(text = stringResource(MR.strings.pref_incognito_mode), selected = incognito, onClick = onToggleIncognito) }
             if (buckets.size > 1) {
                 itemsIndexed(buckets, key = { _, b -> b.key }) { i, b ->
-                    DriftPill(text = b.visualLabel, selected = i == index) { bucketIndex = i }
+                    val label = if (showCountsOnPills) "${b.visualLabel} ${getItems(b).size}" else b.visualLabel
+                    DriftPill(text = label, selected = i == index) { bucketIndex = i }
                 }
             }
         }
@@ -288,7 +298,7 @@ fun DriftLibraryContent(
 private fun DriftLibraryGrid(
     items: List<LibraryItem>,
     selection: Set<EntryId>,
-    showUnread: Boolean,
+    columns: Int,
     onClick: (LibraryItem) -> Unit,
     onLongClick: (LibraryItem) -> Unit,
 ) {
@@ -298,11 +308,12 @@ private fun DriftLibraryGrid(
     // a second was the heaviest thing on the library; the single-poster pager keeps the moving glow.
     val phase = remember { androidx.compose.runtime.mutableFloatStateOf(0.5f) }
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize().background(Color(0xFF0F0E16)),
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns.coerceAtLeast(1)),
+        // RK: the scheme's own ground, so the light Drift palettes are not painted dark
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = top, bottom = 120.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (columns > 3) 8.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (columns > 3) 8.dp else 12.dp),
     ) {
         itemsIndexed(items, key = { _, it -> it.entryId.toString() }) { index, item ->
             DriftGridCard(
@@ -310,7 +321,7 @@ private fun DriftLibraryGrid(
                 index = index,
                 phase = phase,
                 selected = item.entryId in selection,
-                showUnread = showUnread,
+                compact = columns >= 3,
                 onClick = { onClick(item) },
                 onLongClick = { onLongClick(item) },
             )
@@ -325,7 +336,7 @@ private fun DriftGridCard(
     index: Int,
     phase: State<Float>,
     selected: Boolean,
-    showUnread: Boolean,
+    compact: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -387,7 +398,7 @@ private fun DriftGridCard(
             softWrap = false,
             modifier = Modifier.align(Alignment.TopStart).offset(x = (-12).dp, y = 8.dp),
         )
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(if (compact) 8.dp else 12.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 AsyncImage(
                     model = cover,
@@ -413,46 +424,44 @@ private fun DriftGridCard(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = if (compact) 6.dp else 10.dp),
             )
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!compact) {
                 Text(
                     text = stringResource(MR.strings.drift_page_of, manga.readCount.toInt(), manga.totalChapters.toInt()),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.weight(1f, fill = false),
                     maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-                if (showUnread && item.unreadCount > 0) {
-                    Text(
-                        text = "${item.unreadCount}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
-                        modifier = Modifier
-                            .clip(driftShape(12))
-                            .background(scheme.primary)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
             }
         }
+        // RK: the same badges, in the same order, as the Material grid: downloads, unread, progress at the start;
+        // language / local and source icons at the end. Each follows its own Display switch.
+        CoverBadgeRow(
+            modifier = Modifier.padding(6.dp).fillMaxWidth().align(Alignment.TopStart),
+            badgesStart = { LibraryCoverStartBadges(item) },
+            badgesEnd = { LibraryCoverEndBadges(item) },
+        )
     }
 }
 
 @Composable
 internal fun DriftPill(text: String, selected: Boolean, onClick: () -> Unit) {
     val shape = driftShape(18)
+    val scheme = MaterialTheme.colorScheme
+    // RK: the accent marks what is active, as everywhere else in Drift; a white pill vanished on the light palettes
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        color = if (selected) Color(0xFF16151A) else Color.White,
+        color = if (selected) scheme.onPrimary else Color.White,
         maxLines = 1,
         modifier = Modifier
-            .then(if (selected) Modifier.clip(shape).background(Color.White) else Modifier.driftGlass(shape))
+            .then(if (selected) Modifier.clip(shape).background(scheme.primary) else Modifier.driftGlass(shape))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
     )
@@ -489,7 +498,6 @@ private fun DriftScene(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onContinue: (() -> Unit)?,
-    showUnread: Boolean = true,
 ) {
     val cover = libraryCoverModel(item)
     val tuning = LocalDriftTuning.current
@@ -616,29 +624,28 @@ private fun DriftScene(
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.9f),
                 )
-                if (showUnread && item.unreadCount > 0) {
+            }
+            // RK: the Material grid's badges, each behind its own Display switch (unread, downloads, progress, language, source)
+            CoverBadgeRow(
+                modifier = Modifier.padding(top = 10.dp).fillMaxWidth(),
+                badgesStart = { LibraryCoverStartBadges(item) },
+                badgesEnd = { LibraryCoverEndBadges(item) },
+                spread = false,
+            )
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // RK: the "Show continue reading button" switch, and nothing to resume when everything is read, as in the grid
+                if (onContinue != null && item.unreadCount > 0) {
                     Text(
-                        text = "${item.unreadCount}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
+                        text = stringResource(MR.strings.action_resume),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+                        color = Color(0xFF16151A),
                         modifier = Modifier
-                            .clip(driftShape(12))
-                            .background(scheme.primary)
-                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                            .clip(driftShape(30))
+                            .background(Color.White)
+                            .clickable(onClick = onContinue)
+                            .padding(horizontal = 26.dp, vertical = 14.dp),
                     )
                 }
-            }
-            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(MR.strings.action_resume),
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
-                    color = Color(0xFF16151A),
-                    modifier = Modifier
-                        .clip(driftShape(30))
-                        .background(Color.White)
-                        .clickable(onClick = onContinue ?: onClick)
-                        .padding(horizontal = 26.dp, vertical = 14.dp),
-                )
                 Text(
                     text = stringResource(MR.strings.drift_details),
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),

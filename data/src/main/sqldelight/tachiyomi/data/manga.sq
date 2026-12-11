@@ -85,11 +85,20 @@ SELECT
     state_cover_last_modified, state_initialized
 FROM manga
 WHERE user_favorite_at IS NULL
-AND EXISTS (
-    SELECT 1
-    FROM chapter
-    WHERE chapter.manga_id = manga.id
-    AND (user_read = 1 OR user_last_page_read != 0)
+AND (
+    EXISTS (
+        SELECT 1
+        FROM chapter
+        WHERE chapter.manga_id = manga.id
+        AND (user_read = 1 OR user_last_page_read != 0)
+    )
+    -- RK: an entry that is in History keeps its place in the backup, even with no read mark or progress
+    OR EXISTS (
+        SELECT 1
+        FROM history
+        WHERE history.manga_id = manga.id
+        AND history.read_at IS NOT NULL
+    )
 );
 
 getSourceIdWithFavoriteCount:

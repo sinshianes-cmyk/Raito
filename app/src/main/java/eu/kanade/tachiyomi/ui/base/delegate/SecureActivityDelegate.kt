@@ -41,7 +41,8 @@ interface SecureActivityDelegate {
                 // Return if app is closed in locked state
                 if (requireUnlock) return
                 // Save app close time if lock is delayed
-                if (preferences.lockAppAfter.get() > 0) {
+                val lockDelay = preferences.lockAppAfter.get()
+                if (lockDelay > 0 || lockDelay == SecurityPreferences.LOCK_AFTER_10_SECONDS) { // RK
                     preferences.lastAppClosed.set(System.currentTimeMillis())
                 }
             }
@@ -61,6 +62,9 @@ interface SecureActivityDelegate {
                 requireUnlock = when (val lockDelay = preferences.lockAppAfter.get()) {
                     -1 -> false // Never
                     0 -> true // Always
+                    // RK: DropSauce's "after 10 seconds", stored as its own marker since the others are minutes
+                    SecurityPreferences.LOCK_AFTER_10_SECONDS ->
+                        lastClosedPref.get() + 10_000 <= System.currentTimeMillis()
                     else -> lastClosedPref.get() + lockDelay * 60_000 <= System.currentTimeMillis()
                 }
             }

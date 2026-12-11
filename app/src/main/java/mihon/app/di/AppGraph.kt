@@ -103,12 +103,23 @@ interface AppGraph : ViewModelGraph, RaitoGraph { // RK: Raito's members live in
     val updateChecker: AppUpdateChecker
 
     val trustExtension: TrustExtension
+
+    // RK: for the extension screens
+    val getIncognitoState: eu.kanade.domain.source.interactor.GetIncognitoState
+    val getFavorites: tachiyomi.domain.manga.interactor.GetFavorites
     val extensionStoreRepository: ExtensionStoreRepository
 
     val sourceManager: SourceManager
     val trackerManager: TrackerManager
     val extensionManager: ExtensionManager
     val chapterCache: ChapterCache
+
+    // RK: for the details Pages tab, which loads a chapter outside the reader
+    val downloadProvider: eu.kanade.tachiyomi.data.download.DownloadProvider
+    val getChapter: tachiyomi.domain.chapter.interactor.GetChapter
+
+    @get:mihon.core.metro.AppCoroutineScope
+    val appScope: kotlinx.coroutines.CoroutineScope
     val historyRepository: tachiyomi.domain.history.repository.HistoryRepository // RK: recent-manga shortcuts
     val coverCache: CoverCache
     val downloadCache: DownloadCache

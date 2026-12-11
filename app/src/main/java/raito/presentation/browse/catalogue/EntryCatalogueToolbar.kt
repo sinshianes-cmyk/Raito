@@ -63,7 +63,9 @@ fun EntryCatalogueToolbar(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_display_mode),
                                 icon = when (displayMode) {
-                                    LibraryDisplayMode.List -> MaterialSymbols.AutoMirroredRoundedFilled.ViewList
+                                    LibraryDisplayMode.List,
+                                    LibraryDisplayMode.DetailedList,
+                                    -> MaterialSymbols.AutoMirroredRoundedFilled.ViewList
                                     LibraryDisplayMode.ComfortableGrid,
                                     LibraryDisplayMode.ComfortableGridPanorama,
                                     -> MaterialSymbols.RoundedFilled.ViewModule
@@ -150,6 +152,13 @@ fun EntryCatalogueToolbar(
                 ) {
                     selectingDisplayMode = false
                     onDisplayModeChange(LibraryDisplayMode.List)
+                }
+                RadioMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_display_detailed_list)) },
+                    isChecked = displayMode == LibraryDisplayMode.DetailedList,
+                ) {
+                    selectingDisplayMode = false
+                    onDisplayModeChange(LibraryDisplayMode.DetailedList)
                 }
             }
         },

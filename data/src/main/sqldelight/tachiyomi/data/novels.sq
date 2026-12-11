@@ -81,6 +81,12 @@ WHERE favorite_at IS NULL AND _id IN (
     SELECT DISTINCT novel_chapters.novel_id
     FROM novel_chapters
     WHERE read = 1 OR last_text_progress != 0
+    UNION
+    -- RK: an entry that is in History keeps its place in the backup, even with no read mark or progress
+    SELECT C2.novel_id
+    FROM novel_chapters C2
+    INNER JOIN novel_history H ON H.chapter_id = C2._id
+    WHERE H.last_read IS NOT NULL
 );
 
 -- Novel twin of manga.sq getSourceIdsWithNonLibraryManga, pinned by NonLibraryEntryConformanceTest,

@@ -368,6 +368,7 @@ class NovelReaderViewModelHarness private constructor(
                 },
                 sourcePreferences,
                 mockk(),
+                mockk(),
             ),
             setNovelViewerFlags = SetNovelViewerFlags(novelRepo),
             novelDownloadCache = downloadCache,

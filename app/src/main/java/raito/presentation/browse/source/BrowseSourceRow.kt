@@ -58,10 +58,10 @@ private val PINNED_SECTION = SourcesViewModel.PINNED_KEY
  * A row flagged [BrowseSourceRow.isUsedLast] is a *copy* the provider added, so the source appears
  * both under Last used and in its own section, which is what the manga list has always done.
  */
-fun sectionSources(rows: List<BrowseSourceRow>): List<SourcesListItem> {
+fun sectionSources(rows: List<BrowseSourceRow>, sortByName: Boolean = true): List<SourcesListItem> {
     val sections = TreeMap<String, MutableList<BrowseSourceRow>>(SECTION_ORDER)
     rows
-        .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        .let { if (sortByName) it.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { row -> row.name }) else it }
         .groupByTo(sections) {
             when {
                 it.isUsedLast -> LAST_USED_SECTION

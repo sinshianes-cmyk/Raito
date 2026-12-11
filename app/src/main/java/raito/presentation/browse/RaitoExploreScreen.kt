@@ -1,21 +1,8 @@
 package raito.presentation.browse
 
-import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
-import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.ui.main.MainActivity
-import raito.presentation.browse.source.sectionSources
-import raito.presentation.recommendation.relatedDestination
-import tachiyomi.core.common.Constants
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,25 +23,30 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import tachiyomi.presentation.core.components.TonalFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import raito.presentation.components.ContentTypeFilterChips
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -71,48 +67,58 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.components.SourceIcon
-import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
+import eu.kanade.presentation.components.ExpressiveMenu
+import eu.kanade.presentation.components.ExpressiveMenuDivider
+import eu.kanade.presentation.components.ExpressiveMenuHeader
+import eu.kanade.presentation.components.ExpressiveMenuItem
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
+import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
+import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
-import eu.kanade.presentation.components.ExpressiveMenu
-import eu.kanade.presentation.components.ExpressiveMenuDivider
-import eu.kanade.presentation.components.ExpressiveMenuHeader
-import eu.kanade.presentation.components.ExpressiveMenuItem
 import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.roundedfilled.Extension
 import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.roundedfilled.ViewModule
 import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.rounded.KeyboardArrowUp
 import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
+import mihon.icons.materialsymbols.roundedfilled.Extension
 import mihon.icons.materialsymbols.roundedfilled.Keep
+import mihon.icons.materialsymbols.roundedfilled.ViewModule
 import raito.domain.library.ContentType
+import raito.domain.source.ExtensionLayout
 import raito.domain.source.SourceKey
+import raito.domain.source.SourcesSortOrder
 import raito.novel.source.NovelSource
 import raito.presentation.browse.catalogue.EntryCatalogueScreen
 import raito.presentation.browse.components.NovelSourceIcon
 import raito.presentation.browse.globalsearch.EntryGlobalSearchScreen
 import raito.presentation.browse.source.BrowseSourceRow
+import raito.presentation.browse.source.EntrySourcesFilterScreen
 import raito.presentation.browse.source.MangaSourcesProvider
 import raito.presentation.browse.source.NovelSourcesProvider
-import raito.presentation.browse.source.EntrySourcesFilterScreen
 import raito.presentation.browse.source.NovelSourcesViewModel
 import raito.presentation.browse.source.SourcesEngine
 import raito.presentation.browse.source.SourcesList
 import raito.presentation.browse.source.SourcesListItem
+import raito.presentation.browse.source.sectionSources
+import raito.presentation.components.ContentTypeFilterChips
+import raito.presentation.recommendation.relatedDestination
+import tachiyomi.core.common.Constants
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.TonalFilterChip
+import tachiyomi.presentation.core.components.material.PullRefresh
+import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
-import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -139,16 +145,29 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
         create(providers, browseViewModel.searchQuery)
     }
     val state by engine.state.collectAsStateWithLifecycle()
+    // RK: Drift's top bar searches this screen's sources
+    if (raito.presentation.theme.LocalDrift.current) {
+        LaunchedEffect(browseViewModel) {
+            kotlinx.coroutines.flow.combine(
+                raito.presentation.drift.DriftScreenSearch.query,
+                raito.presentation.drift.DriftScreenSearch.target,
+            ) { q, t -> if (t == "BrowseTab") q else "" }
+                .collect { browseViewModel.search(it.ifEmpty { null }) }
+        }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val openManage = { navigator.push(BrowseManageScreen()) }
     val extensionsModel = metroViewModel<ExtensionsViewModel>()
     val isRefreshing by extensionsModel.isRefreshing.collectAsStateWithLifecycle()
     val updates by browseViewModel.totalUpdatesCount.collectAsStateWithLifecycle()
-    val isGrid by browseViewModel.exploreGrid.collectAsStateWithLifecycle()
+    val sourcePrefs = remember { context.appGraph.raitoSourcePreferences }
+    val layout by sourcePrefs.exploreLayout.collectAsState()
+    val sortOrder by sourcePrefs.sourcesSortOrder.collectAsState()
+    val recentSources by sourcePrefs.recentSources.collectAsState()
+    val isGrid = layout != ExtensionLayout.LIST
     val suggestionsEnabled by browseViewModel.suggestionsEnabled.collectAsStateWithLifecycle()
     val suggestionsState by browseViewModel.suggestions.collectAsStateWithLifecycle()
-    // Grid is always 4 sources per row now; the per-row option is gone
-    val columns = 4
+    val columns by sourcePrefs.exploreGridColumns.collectAsState()
     // One engine over both kinds: the pager filters per page, so a swipe never waits on a reload.
     LaunchedEffect(state.contentType) {
         if (state.contentType != ContentType.ALL) browseViewModel.setContentType(ContentType.ALL)
@@ -263,6 +282,9 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                         onManage = openManage,
                         onDownloadQueue = { navigator.push(DownloadQueueScreen) },
                         onFilter = { navigator.push(EntrySourcesFilterScreen(kindType)) },
+                        sortOrder = sortOrder,
+                        recentSources = recentSources.lines(),
+                        columns = columns,
                     )
                 },
             )
@@ -274,7 +296,9 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                 onSettings = { navigator.push(SettingsScreen()) },
                 onSearch = { navigator.push(EntryGlobalSearchScreen()) },
                 onFilter = { navigator.push(EntrySourcesFilterScreen(kindType)) },
-                onDisplay = browseViewModel::setExploreGrid,
+                onDisplay = { grid ->
+                    sourcePrefs.exploreLayout.set(if (grid) ExtensionLayout.GRID else ExtensionLayout.LIST)
+                },
                 onManage = openManage,
                 onDownloadQueue = { navigator.push(DownloadQueueScreen) },
             )
@@ -285,12 +309,42 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
             ) {
                 HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                     val type = if (page == 1) ContentType.NOVELS else ContentType.MANGA
-                    val rows = allRows.filter { it.key.contentType == type }
+                    val recent = recentSources.lines()
+                    val rows = allRows.filter { it.key.contentType == type }.let { unsorted ->
+                        when (sortOrder) {
+                            SourcesSortOrder.ALPHABETIC -> unsorted.sortedBy { it.name.lowercase() }
+                            SourcesSortOrder.LAST_USED -> unsorted.sortedBy {
+                                recent.indexOf(it.key.serialize()).let { i -> if (i < 0) Int.MAX_VALUE else i }
+                            }
+                        }
+                    }
                     // The grid drops section headings and the Last used copy; the list keeps both.
                     val gridRows = rows.filterNot { it.isUsedLast }
                     when {
                         state.isLoading -> Column { header(); LoadingScreen() }
                         rows.isEmpty() -> Column { header(); EmptyScreen(stringRes = MR.strings.source_empty_screen) }
+                        layout == ExtensionLayout.CHIPS -> Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        ) {
+                            header()
+                            FlowRow(
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = NavBarClearance),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                gridRows.forEach { row ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        modifier = Modifier.padding(vertical = 4.dp).combinedClickable(
+                                            onClick = { navigator.push(EntryCatalogueScreen(row.key)) },
+                                            onLongClick = { engine.showDialog(row) },
+                                        ),
+                                    ) {
+                                        Text(row.name, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                                    }
+                                }
+                            }
+                        }
                         isGrid -> LazyVerticalGrid(
                             columns = GridCells.Fixed(columns),
                             modifier = Modifier.fillMaxSize(),
@@ -308,7 +362,7 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
                         }
                         else -> run {
                             SourcesList(
-                                items = sectionSources(rows),
+                                items = sectionSources(rows, sortByName = sortOrder == SourcesSortOrder.ALPHABETIC),
                                 // Detailed list: the kind badge and each source's packaging are always shown
                                 showContentType = true,
                                 showsFormat = true,
@@ -341,6 +395,7 @@ fun Screen.RaitoExplore(browseViewModel: RaitoBrowseViewModel) {
             title = dialog.row.name,
             isPinned = dialog.row.isPinned,
             showToggleDisable = dialog.canDisable,
+            sourceKey = dialog.row.key, // RK
             showToggleIncognito = dialog.canToggleIncognito,
             isIncognito = dialog.isIncognito,
             onClickPin = {

@@ -10,6 +10,9 @@ sealed interface LibraryDisplayMode {
     // RK: comfortable grid that shows wide covers whole (letterboxed) instead of cropped
     data object ComfortableGridPanorama : LibraryDisplayMode
 
+    // RK: DropSauce's detailed list: a taller row with the author and genres
+    data object DetailedList : LibraryDisplayMode
+
     object Serializer {
         fun deserialize(serialized: String): LibraryDisplayMode {
             return LibraryDisplayMode.deserialize(serialized)
@@ -21,7 +24,7 @@ sealed interface LibraryDisplayMode {
     }
 
     companion object {
-        val values by lazy { setOf(CompactGrid, ComfortableGrid, List, CoverOnlyGrid, ComfortableGridPanorama) } // RK
+        val values by lazy { setOf(CompactGrid, ComfortableGrid, List, CoverOnlyGrid, ComfortableGridPanorama, DetailedList) } // RK
         val default = CompactGrid
 
         fun deserialize(serialized: String): LibraryDisplayMode {
@@ -32,6 +35,7 @@ sealed interface LibraryDisplayMode {
                 "LIST" -> List
                 // RK -->
                 "COMFORTABLE_GRID_PANORAMA" -> ComfortableGridPanorama
+                "DETAILED_LIST" -> DetailedList
                 // RK <--
                 else -> default
             }
@@ -46,6 +50,7 @@ sealed interface LibraryDisplayMode {
             List -> "LIST"
             // RK -->
             ComfortableGridPanorama -> "COMFORTABLE_GRID_PANORAMA"
+            DetailedList -> "DETAILED_LIST"
             // RK <--
         }
     }

@@ -1,9 +1,5 @@
 package raito.presentation.browse.extension
 
-import raito.presentation.drift.DriftPill
-import raito.presentation.theme.DriftContentScheme
-import raito.presentation.theme.LocalDriftSurface
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +10,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +49,7 @@ import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
+import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Info
@@ -85,6 +82,9 @@ import raito.presentation.components.ContentTypeBadge
 import raito.presentation.components.ContentTypeFilterChips
 import raito.presentation.components.TypeBadge
 import raito.presentation.components.rememberChipListState
+import raito.presentation.drift.DriftPill
+import raito.presentation.theme.DriftContentScheme
+import raito.presentation.theme.LocalDriftSurface
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -296,6 +296,9 @@ private fun ExtensionsList(
             }
         }
 
+        // RK: DropSauce's "Recommended for your library"
+        item(key = "rk-recommended") { RecommendedExtensions(extensionsViewModel::installExtension) }
+
         items(
             items = state.items,
             contentType = {
@@ -494,6 +497,47 @@ private fun ApkExtensionRow(
     val navigator = LocalNavigator.currentOrThrow
     val context = LocalContext.current
 
+    // RK: DropSauce asks before an update moves an extension to another store
+    var replacement by remember { mutableStateOf<Pair<Extension.Installed, Extension.Available>?>(null) }
+    val update: (Extension.Installed) -> Unit = { installed ->
+        val current = installed.store
+        val listing = context.appGraph.extensionManager.findListing(installed)
+        if (current != null && listing != null && listing.store.indexUrl != current.indexUrl) {
+            replacement = installed to listing
+        } else {
+            model.updateExtension(installed)
+        }
+    }
+    replacement?.let { (installed, listing) ->
+        eu.kanade.presentation.components.AlertDialog(
+            onDismissRequest = { replacement = null },
+            title = { androidx.compose.material3.Text(stringResource(MR.strings.ext_replace_store_title)) },
+            text = {
+                androidx.compose.material3.Text(
+                    stringResource(
+                        MR.strings.ext_replace_store_message,
+                        installed.name,
+                        installed.store?.name.orEmpty(),
+                        listing.store.name,
+                    ),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        replacement = null
+                        model.updateExtension(installed)
+                    },
+                ) { androidx.compose.material3.Text(stringResource(MR.strings.ext_replace_store)) }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { replacement = null }) {
+                    androidx.compose.material3.Text(stringResource(MR.strings.ext_keep_store))
+                }
+            },
+        )
+    }
+
     ExtensionItem(
         modifier = modifier,
         item = row.payload as ExtensionUiModel.Item,
@@ -525,12 +569,12 @@ private fun ApkExtensionRow(
             when (it) {
                 is Extension.Available -> model.installExtension(it)
                 is Extension.Loaded -> if (it.hasUpdate) {
-                    model.updateExtension(it)
+                    update(it)
                 } else {
                     navigator.push(ExtensionDetailsScreen(it.pkgName))
                 }
                 // An update is often what gets a not-loaded extension loading again
-                is Extension.NotLoaded -> if (it.hasUpdate) model.updateExtension(it) else onNotLoaded(it)
+                is Extension.NotLoaded -> if (it.hasUpdate) update(it) else onNotLoaded(it)
             }
         },
         onClickItemSecondaryAction = {

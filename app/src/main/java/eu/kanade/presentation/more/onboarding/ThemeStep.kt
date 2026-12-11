@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.onboarding
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
-import androidx.compose.foundation.BorderStroke
 import mihon.app.di.appGraph
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -47,9 +47,11 @@ internal class ThemeStep : OnboardingStep {
             ThemeCard {
                 AppThemeModePreferenceWidget(
                     value = themeMode,
-                    onItemClick = {
-                        themeModePref.set(it)
-                        setAppCompatDelegateThemeMode(it)
+                    amoled = amoled,
+                    onItemClick = { mode, black ->
+                        amoledPref.set(black)
+                        themeModePref.set(mode)
+                        setAppCompatDelegateThemeMode(mode)
                     },
                 )
             }

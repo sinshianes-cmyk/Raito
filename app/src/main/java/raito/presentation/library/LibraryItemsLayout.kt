@@ -33,7 +33,7 @@ fun LibraryItemsLayout(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
-    val columns by if (displayMode != LibraryDisplayMode.List) {
+    val columns by if (displayMode != LibraryDisplayMode.List && displayMode != LibraryDisplayMode.DetailedList) {
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -43,8 +43,9 @@ fun LibraryItemsLayout(
     }
 
     when (displayMode) {
-        LibraryDisplayMode.List -> {
+        LibraryDisplayMode.List, LibraryDisplayMode.DetailedList -> {
             LibraryList(
+                displayMode = displayMode,
                 items = items,
                 contentPadding = contentPadding,
                 selection = selection,

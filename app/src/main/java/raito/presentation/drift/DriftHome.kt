@@ -93,7 +93,7 @@ fun DriftHome(
     val scope = rememberCoroutineScope()
     val openSettings = rememberOpenSettings()
     val navigator = LocalNavigator.currentOrThrow
-    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
 
     val currentIndex = tabs.indexOfFirst { it::class == tabNavigator.current::class }.coerceAtLeast(0)
     val pagerState = rememberPagerState(initialPage = currentIndex) { tabs.size }
@@ -107,6 +107,18 @@ fun DriftHome(
         snapshotFlow { pagerState.settledPage }.collect { page ->
             tabs.getOrNull(page)?.let { if (tabNavigator.current::class != it::class) tabNavigator.current = it }
         }
+    }
+
+    // The bar searches the screen it is on: publish the query for History and Browse, hand it to the library,
+    // and start clean on every screen change.
+    val currentName = tabs.getOrNull(currentIndex)?.let { it::class.simpleName }.orEmpty()
+    LaunchedEffect(currentName) {
+        query = ""
+        DriftScreenSearch.target.value = currentName
+    }
+    LaunchedEffect(query, currentName) {
+        DriftScreenSearch.query.value = query
+        if (currentName == "LibraryTab") eu.kanade.tachiyomi.ui.library.LibraryTab.searchInline(query)
     }
 
     val resume by rememberDriftResume()
@@ -127,7 +139,7 @@ fun DriftHome(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 // Selection owns the screen: no swiping away from a half-made selection.
-                userScrollEnabled = swipeTabs && barVisible && !searching,
+                userScrollEnabled = swipeTabs && barVisible,
                 key = { tabs[it].key },
             ) { page ->
                 val tab = tabs[page]
@@ -154,7 +166,9 @@ fun DriftHome(
         ) {
             DriftTopBar(
                 hint = stringResource(MR.strings.drift_search_hint),
-                onSearch = { searching = true },
+                query = query,
+                onQueryChange = { query = it },
+                onGlobalSearch = { navigator.push(EntryGlobalSearchScreen(query.trim())) },
                 onSettings = openSettings,
                 overflow = DriftOverflow.actionsFor(tabs.getOrNull(currentIndex)?.let { it::class.simpleName }),
                 modifier = Modifier.statusBarsPadding().padding(top = 10.dp),
@@ -185,30 +199,6 @@ fun DriftHome(
 
         // Browse's Suggestions and Extensions: screens of their own over the bars and the island.
         DriftSidePageHost(side)
-
-        AnimatedVisibility(visible = searching, enter = fadeIn(), exit = fadeOut()) {
-            DriftSearchOverlay(
-                onClose = { searching = false },
-                onLibrary = { query ->
-                    searching = false
-                    scope.launch { eu.kanade.tachiyomi.ui.home.HomeScreen.search(query, raito.domain.library.ContentType.ALL) }
-                },
-                onSources = { query ->
-                    searching = false
-                    // A new screen over the home shell, so back lands here again.
-                    navigator.push(EntryGlobalSearchScreen(query))
-                },
-                onTitle = { title ->
-                    searching = false
-                    DriftDetailsRequest.title.value = title
-                    scope.launch { eu.kanade.tachiyomi.ui.home.HomeScreen.search(title, raito.domain.library.ContentType.ALL) }
-                },
-                onOpenSource = { key, query ->
-                    searching = false
-                    navigator.push(raito.presentation.browse.catalogue.EntryCatalogueScreen(key, initialQuery = query))
-                },
-            )
-        }
     }
     }
 }

@@ -95,6 +95,8 @@ class Downloader(
     private val notifier: DownloadNotifier,
 ) {
 
+    private val slowdownLock = Mutex() // RK
+
     /**
      * Queue where active downloads are kept.
      */
@@ -527,7 +529,15 @@ class Downloader(
                             }
                         }
 
-                        getOrDownloadImage(page, download, tmpDir)
+                        // RK: a slowed source gets one page at a time, with a pause before each
+                        if (download.source.id.toString() in downloadPreferences.slowedSources.get()) {
+                            slowdownLock.withLock {
+                                delay(SLOWDOWN_DELAY_MS)
+                                getOrDownloadImage(page, download, tmpDir)
+                            }
+                        } else {
+                            getOrDownloadImage(page, download, tmpDir)
+                        }
                         notifier.onProgressChange(download)
                     }.invokeOnCompletion { slots.release() }
                 }
@@ -917,3 +927,5 @@ class Downloader(
 }
 
 // RK: MIN_DISK_SPACE lives in raito.domain.download.hasRoomToDownload, shared with novels
+
+private const val SLOWDOWN_DELAY_MS = 1_500L // RK

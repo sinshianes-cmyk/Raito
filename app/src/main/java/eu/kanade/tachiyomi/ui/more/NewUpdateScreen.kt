@@ -38,7 +38,7 @@ class NewUpdateScreen(
             onAcceptUpdate = {
                 when (state.stage) {
                     NewUpdateScreenModel.Stage.Available, NewUpdateScreenModel.Stage.Failed -> viewModel.startDownload()
-                    NewUpdateScreenModel.Stage.Downloaded -> viewModel.installUpdate()
+                    NewUpdateScreenModel.Stage.Downloaded -> viewModel.installUpdate(versionName)
                     else -> Unit
                 }
             },

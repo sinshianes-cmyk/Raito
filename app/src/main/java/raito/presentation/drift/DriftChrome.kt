@@ -51,7 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.materialsymbols.rounded.TravelExplore
 import mihon.icons.materialsymbols.rounded.Settings
 import kotlin.random.Random
 
@@ -126,11 +128,14 @@ internal fun rememberDriftPhase(durationMillis: Int = 14_000): State<Float> {
 @Composable
 internal fun DriftTopBar(
     hint: String,
-    onSearch: () -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onGlobalSearch: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     overflow: List<eu.kanade.presentation.components.AppBar.OverflowAction> = emptyList(),
 ) {
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -142,19 +147,50 @@ internal fun DriftTopBar(
                 .weight(1f)
                 .height(48.dp)
                 .driftGlass(RoundedCornerShape(24.dp))
-                .clickable(onClick = onSearch)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(MaterialSymbols.Rounded.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-            Text(
-                text = hint,
-                modifier = Modifier.padding(start = 10.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.65f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Box(Modifier.weight(1f).padding(start = 10.dp), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.65f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                androidx.compose.foundation.text.BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (query.isNotEmpty()) {
+                Icon(
+                    MaterialSymbols.Rounded.Close,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onQueryChange("") },
+                )
+            }
+        }
+        // The global search: every source, opened from here so the bar itself only searches this screen
+        Box(
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .size(48.dp)
+                .driftGlass(CircleShape)
+                .clickable(onClick = onGlobalSearch),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(MaterialSymbols.Rounded.TravelExplore, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
         }
         Box(
             modifier = Modifier

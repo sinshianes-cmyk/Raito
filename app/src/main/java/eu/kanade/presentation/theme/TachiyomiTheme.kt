@@ -7,8 +7,8 @@ import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -31,6 +31,7 @@ import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.DriftBlueColorScheme
 import eu.kanade.presentation.theme.colorscheme.DriftCoralColorScheme
 import eu.kanade.presentation.theme.colorscheme.DriftTealColorScheme
+import eu.kanade.presentation.theme.colorscheme.ErzaColorScheme
 import eu.kanade.presentation.theme.colorscheme.ItsukaColorScheme
 import eu.kanade.presentation.theme.colorscheme.KanadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.LimeColorScheme
@@ -42,7 +43,6 @@ import eu.kanade.presentation.theme.colorscheme.RikkaColorScheme
 import eu.kanade.presentation.theme.colorscheme.SakuraColorScheme
 import eu.kanade.presentation.theme.colorscheme.ShanaColorScheme
 import eu.kanade.presentation.theme.colorscheme.SkyColorScheme
-import eu.kanade.presentation.theme.colorscheme.ErzaColorScheme
 import eu.kanade.presentation.theme.colorscheme.TotoroColorScheme
 import mihon.app.di.appGraph
 import raito.presentation.theme.DriftShapes // RK
@@ -118,20 +118,25 @@ fun TachiyomiTheme(
 }
 // RK <--
 
+private const val BASE_UI_SCALE = 0.93f
+
 /**
- * Applies the "App display size" setting. The factor is applied to the device's own density rather than
+ * Applies the "UI scale" setting. The factor is applied to the device's own density rather than
  * the current LocalDensity, so nesting themes (cover-based theming inside a screen) never scales twice.
  * Text follows because sp resolves through the same density.
  */
 @Composable
 fun AppDisplayScale(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val sizePref = remember { context.appGraph.uiPreferences.appDisplaySize }
-    val size by sizePref.collectAsState()
+    val scalePref = remember { context.appGraph.uiPreferences.uiScale }
+    val badgePref = remember { context.appGraph.uiPreferences.browseLibraryBadge }
+    val libraryBadge by badgePref.collectAsState()
+    val percent by scalePref.collectAsState()
     val base = context.resources.displayMetrics.density
     val fontScale = context.resources.configuration.fontScale
     CompositionLocalProvider(
-        LocalDensity provides Density(density = base * size.scale, fontScale = fontScale),
+        LocalDensity provides Density(density = base * percent / 100f * BASE_UI_SCALE, fontScale = fontScale),
+        eu.kanade.presentation.browse.components.LocalShowLibraryBadge provides libraryBadge,
         content = content,
     )
 }

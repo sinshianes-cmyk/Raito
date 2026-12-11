@@ -8,6 +8,40 @@ Raito uses its own [Semantic Versioning](https://semver.org/) from the Mihon-bas
 
 ## [Unreleased]
 
+## [0.5.5]
+
+### Updates
+
+#### Changed
+
+- **The update popup shows the release notes.** The GitHub changelog is listed in the popup itself, so you can read it before pressing Download now.
+- **What's new after installing.** The first time the new version opens, a What's new dialog shows the notes of the update you just installed.
+
+### Search
+
+#### Changed
+
+- **The top bar searches the screen you are on.** History, Library and Browse filter in place, with their own covers; a new button beside the bar opens the global search over every source.
+
+### Backup
+
+#### Added
+
+- **Sandbox extensions come back on restore.** A restore adds the repos of the sandbox extensions the backup recorded and installs them there again, with no manual search.
+
+#### Fixed
+
+- **History entries with no read mark are backed up.** An entry that is in History keeps its place after a restore.
+
+### Browse
+
+#### Fixed
+
+- **Source icons show their real icon** instead of a white glyph.
+- **The extensions overflow menu is opaque** and no longer shows the screen through it.
+- **Solve captcha goes straight to the solver** and opens the page in the WebView if it cannot finish.
+- **Novel pills are hidden in Drift History** when Novels is switched off.
+
 ## [0.5.4]
 
 ### Appearance

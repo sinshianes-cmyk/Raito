@@ -60,6 +60,11 @@ class SecurityPreferences(
         0,
     )
 
+    // RK
+    companion object {
+        const val LOCK_AFTER_10_SECONDS = -10
+    }
+
     enum class SecureScreenMode(val titleRes: StringResource) {
         ALWAYS(MR.strings.lock_always),
         INCOGNITO(MR.strings.pref_incognito_mode),

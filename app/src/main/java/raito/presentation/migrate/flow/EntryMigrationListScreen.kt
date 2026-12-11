@@ -1,6 +1,5 @@
 package raito.presentation.migrate.flow
 
-import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -49,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import eu.kanade.presentation.components.AlertDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.manga.components.MangaCover
@@ -65,6 +64,7 @@ import raito.domain.library.ContentType
 import raito.presentation.migrate.flow.MigratingEntryRow.CommitPhase
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -80,6 +80,8 @@ class EntryMigrationListScreen(
     private val entryIds: List<Long>,
     /** The extra search term for this run; see [MigrationTuning.extraQuery]. */
     private val extraQuery: String?,
+    /** Review off: every match is accepted once the search ends, leaving only the final confirmation. */
+    private val autoAccept: Boolean = false,
 ) : Screen(), MigrationFlowScreen {
 
     @Composable
@@ -111,6 +113,15 @@ class EntryMigrationListScreen(
                 navigator.popUntil { it !is MigrationFlowScreen }
             }
             return
+        }
+
+        var autoAccepted by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(state.allSearched) {
+            if (autoAccept && state.allSearched && !autoAccepted) {
+                autoAccepted = true
+                viewModel.acceptAll()
+                if (viewModel.state.value.committableCount > 0) viewModel.showConfirm(replace = true)
+            }
         }
 
         EntryMigrationList(state = state, viewModel = viewModel)

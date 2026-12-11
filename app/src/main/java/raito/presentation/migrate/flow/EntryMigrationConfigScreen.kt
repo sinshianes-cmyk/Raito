@@ -1,6 +1,5 @@
 package raito.presentation.migrate.flow
 
-import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import tachiyomi.presentation.core.components.TonalCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -75,7 +73,9 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.Pill
+import tachiyomi.presentation.core.components.TonalCard
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -91,6 +91,7 @@ import tachiyomi.presentation.core.util.shouldExpandFAB
 class EntryMigrationConfigScreen(
     private val contentType: ContentType,
     private val entryIds: List<Long>,
+    private val autoAccept: Boolean = false,
 ) : Screen(), MigrationFlowScreen {
 
     @Composable
@@ -167,7 +168,7 @@ class EntryMigrationConfigScreen(
                             val extraQuery = state.tuning.extraQuery
                             val next = entryIds.singleOrNull()
                                 ?.let { EntryMigrationSearchScreen(contentType, it, extraQuery) }
-                                ?: EntryMigrationListScreen(contentType, entryIds, extraQuery)
+                                ?: EntryMigrationListScreen(contentType, entryIds, extraQuery, autoAccept)
                             // Replace, never push, as upstream does at this same point. Every step of
                             // the flow replaces itself, so back from the results leaves the migration
                             // entirely and returns to whatever opened it; changing the target sources

@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onPlaced
@@ -153,7 +154,10 @@ fun ExpressiveMenu(
             cardHeight = { cardHeight },
         )
     }
+    // Always opaque: themes with translucent/background-image surfaces made the menu see-through
     val surface = MaterialTheme.colorScheme.surfaceContainer
+        .compositeOver(MaterialTheme.colorScheme.surface.copy(alpha = 1f))
+        .copy(alpha = 1f)
     Popup(
         popupPositionProvider = provider,
         onDismissRequest = onDismissRequest,
@@ -349,7 +353,17 @@ private class BloomPositionProvider(
         val alignEnd = anchorBounds.center.x > windowSize.width / 2
         val rawX = if (alignEnd) anchorBounds.right - popupContentSize.width else anchorBounds.left
         val x = rawX.coerceIn(margin, max(windowSize.width - margin - popupContentSize.width, margin))
-        val y = anchorBounds.top.coerceIn(margin, max(windowSize.height - margin - popupContentSize.height, margin))
+        // RK: the card opens just below its button (above it when there is no room), so the button stays visible
+        // and tappable while the menu is open instead of being covered by it
+        val gap = (margin / 2).coerceAtLeast(4)
+        val below = anchorBounds.bottom + gap
+        val above = anchorBounds.top - gap - popupContentSize.height
+        val maxY = max(windowSize.height - margin - popupContentSize.height, margin)
+        val y = when {
+            below <= maxY -> below
+            above >= margin -> above
+            else -> below.coerceIn(margin, maxY)
+        }
         onPlaced(
             Offset(anchorBounds.center.x - x.toFloat(), anchorBounds.center.y - y.toFloat()),
             popupContentSize,

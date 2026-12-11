@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import tachiyomi.presentation.core.components.TonalFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,8 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import eu.kanade.tachiyomi.network.interceptor.solveCloudflare
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,6 +40,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.network.interceptor.solveCloudflare
 import eu.kanade.tachiyomi.source.online.all.MangaDex
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel
@@ -53,6 +51,7 @@ import exh.source.getMainSource
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Favorite
@@ -81,6 +80,7 @@ import raito.presentation.novel.browse.NovelSourceSettingsSheet
 import raito.presentation.webview.toWebViewScreen
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.TonalFilterChip
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -137,6 +137,7 @@ class EntryCatalogueScreen(
 
     @Composable
     override fun Content() {
+        raito.presentation.browse.source.CatalogueVisit(sourceKey) // RK
         when (sourceKey) {
             is SourceKey.Manga -> MangaCatalogue(sourceKey.id)
             is SourceKey.Novel -> NovelCatalogue(sourceKey.id)
@@ -339,6 +340,8 @@ class EntryCatalogueScreen(
         val solveContext = LocalContext.current
         val solveScope = rememberCoroutineScope()
         var solving by remember { mutableStateOf(false) }
+        // declared ahead of its use below: the failed solve opens the page for the person to finish by hand
+        lateinit var openChallengePage: (String) -> Unit
         val onSolveClick: (String) -> Unit = { challengeUrl ->
             if (!solving) {
                 solving = true
@@ -350,6 +353,8 @@ class EntryCatalogueScreen(
                         rows.refresh()
                     } else {
                         solveContext.toast(MR.strings.information_cloudflare_solve_failed)
+                        // RK: don't leave the person at a dead end: open the challenge in the WebView right away
+                        openChallengePage(challengeUrl)
                     }
                 }
             }
@@ -360,6 +365,7 @@ class EntryCatalogueScreen(
             pendingWebViewRetry = true
             navigator.push(sourceKey.toWebViewScreen(url, loaded.sourceName))
         }
+        openChallengePage = { url -> onWebViewClick(url) }
 
         BackHandler(enabled = loaded.selectionMode) { behavior.setSelectionMode(false) }
 

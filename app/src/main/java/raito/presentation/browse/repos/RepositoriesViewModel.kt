@@ -100,14 +100,23 @@ class RepositoriesViewModel(
         dialog.value = RepoDialog.Add(fromLink = address)
     }
 
+    fun showEdit(card: RepoCardUi) {
+        dialog.value = RepoDialog.Add(replacing = card)
+    }
+
     fun add(address: String) {
         val trimmed = address.trim()
+        val replacing = (dialog.value as? RepoDialog.Add)?.replacing
         dialog.update { (it as? RepoDialog.Add)?.copy(processing = true, failed = null) ?: it }
         viewModelScope.launchIO {
             val outcome = addRepoOfEitherKind(
                 addPluginRepo = { registries.add(trimmed) },
                 addStore = { addExtensionStore(trimmed).onSuccess { extensionManager.findAvailableExtensions() } },
             )
+            // the old address goes only once the new one is in
+            if (outcome == AddRepoOutcome.ADDED && replacing != null && replacing.address != trimmed) {
+                remove(replacing)
+            }
             dialog.update {
                 if (outcome == AddRepoOutcome.ADDED) {
                     null
@@ -164,6 +173,8 @@ sealed interface RepoDialog {
         val processing: Boolean = false,
         /** Why the last add failed, or null when it did not. */
         val failed: AddRepoOutcome? = null,
+        /** The store being edited, replaced by the new address. */
+        val replacing: RepoCardUi? = null,
     ) : RepoDialog
 
     data class Remove(val card: RepoCardUi) : RepoDialog

@@ -12,6 +12,9 @@ class DownloadPreferences(
     preferenceStore: PreferenceStore,
 ) {
 
+    // RK: DropSauce's per-source download slowdown, by source id
+    val slowedSources: Preference<Set<String>> = preferenceStore.getStringSet("pref_slowed_sources", emptySet())
+
     val downloadOnlyOverWifi: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_download_only_over_wifi_key",
         true,

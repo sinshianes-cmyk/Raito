@@ -142,6 +142,16 @@ fun Screen.RecentsScreen(
     val mode by engine.mode.collectAsState()
     val contentType by engine.contentType.collectAsState()
     val query by engine.query.collectAsState()
+    // RK: Drift's top bar searches this screen, so the results keep its own rows and covers
+    if (raito.presentation.theme.LocalDrift.current) {
+        LaunchedEffect(engine) {
+            kotlinx.coroutines.flow.combine(
+                raito.presentation.drift.DriftScreenSearch.query,
+                raito.presentation.drift.DriftScreenSearch.target,
+            ) { q, t -> if (t == "RecentsTab" || t == "HistoryTab" || t == "UpdatesTab") q else "" }
+                .collect { engine.search(it.ifEmpty { null }) }
+        }
+    }
     // The three flows the engine shares with WhileSubscribed are read with a lifecycle, so the window
     // can actually close: a plain collectAsState runs for as long as this tab stays composed, which
     // is the whole time the app is backgrounded, and the providers behind them never stop.
@@ -318,7 +328,10 @@ fun Screen.RecentsScreen(
                         onStats = { navigator.push(StatsScreen()) },
                     ),
                 )
-                val types = ContentType.entries
+                // Novels off: Manga is the only type left, so the All/Manga/Novels pills go (as in ContentTypeFilterChips)
+                val driftContext = LocalContext.current
+                val novelsEnabled by remember { driftContext.appGraph.raitoSourcePreferences.novelsEnabled }.collectAsState()
+                val types = if (novelsEnabled) ContentType.entries else emptyList()
                 DriftRecentsHeader(
                     title = title,
                     modes = modes.map { stringResource(it.labelRes) },

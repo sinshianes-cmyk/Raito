@@ -1,25 +1,16 @@
 package eu.kanade.presentation.more.settings.screen
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.fragment.app.FragmentActivity
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
-import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
-import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.system.telemetryIncluded
 import mihon.app.di.appGraph
-import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 
 object SettingsSecurityScreen : SearchableSettings {
 
@@ -43,70 +34,9 @@ object SettingsSecurityScreen : SearchableSettings {
     private fun getSecurityGroup(
         securityPreferences: SecurityPreferences,
     ): Preference.PreferenceGroup {
-        val context = LocalContext.current
-        val authSupported = remember { context.isAuthenticationSupported() }
-        val useAuthPref = securityPreferences.useAuthenticator
-        val useAuth by useAuthPref.collectAsState()
-        // RK --> PIN lock state and the set/confirm dialog
-        val pinHash by securityPreferences.appPinHash.collectAsState()
-        val pinSet = pinHash.isNotEmpty()
-        var showPinDialog by remember { mutableStateOf(false) }
-        if (showPinDialog) {
-            raito.presentation.security.SetPinDialog(
-                onConfirm = { pin ->
-                    securityPreferences.setPin(pin)
-                    useAuthPref.set(true)
-                    showPinDialog = false
-                },
-                onDismissRequest = { showPinDialog = false },
-            )
-        }
-        // RK <--
-
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_security),
             preferenceItems = listOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = useAuthPref,
-                    title = stringResource(MR.strings.lock_with_biometrics),
-                    visible = authSupported,
-                    onValueChanged = {
-                        (context as FragmentActivity).authenticate(
-                            title = context.stringResource(MR.strings.lock_with_biometrics),
-                        )
-                    },
-                ),
-                // RK -->
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(if (pinSet) MR.strings.pin_change else MR.strings.pin_set),
-                    subtitle = stringResource(MR.strings.pin_summary),
-                    onClick = { showPinDialog = true },
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pin_remove),
-                    visible = pinSet,
-                    onClick = { securityPreferences.clearPin() },
-                ),
-                // RK <--
-                Preference.PreferenceItem.ListPreference(
-                    preference = securityPreferences.lockAppAfter,
-                    entries = LockAfterValues
-                        .associateWith {
-                            when (it) {
-                                -1 -> stringResource(MR.strings.lock_never)
-                                0 -> stringResource(MR.strings.lock_always)
-                                else -> pluralStringResource(MR.plurals.lock_after_mins, count = it, it)
-                            }
-                        },
-                    title = stringResource(MR.strings.lock_when_idle),
-                    visible = (authSupported || pinSet) && useAuth, // RK
-                    onValueChanged = {
-                        (context as FragmentActivity).authenticate(
-                            title = context.stringResource(MR.strings.lock_when_idle),
-                        )
-                    },
-                ),
-
                 Preference.PreferenceItem.SwitchPreference(
                     preference = securityPreferences.hideNotificationContent,
                     title = stringResource(MR.strings.hide_notification_content),
@@ -118,13 +48,6 @@ object SettingsSecurityScreen : SearchableSettings {
                     subtitle = stringResource(MR.strings.hide_adult_notification_content_summary),
                 ),
                 // RK <--
-                Preference.PreferenceItem.ListPreference(
-                    preference = securityPreferences.secureScreen,
-                    entries = SecurityPreferences.SecureScreenMode.entries
-                        .associateWith { stringResource(it.titleRes) },
-                    title = stringResource(MR.strings.secure_screen),
-                ),
-                Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.secure_screen_summary)),
             ),
         )
     }
@@ -151,12 +74,3 @@ object SettingsSecurityScreen : SearchableSettings {
         )
     }
 }
-
-private val LockAfterValues = listOf(
-    0, // Always
-    1,
-    2,
-    5,
-    10,
-    -1, // Never
-)

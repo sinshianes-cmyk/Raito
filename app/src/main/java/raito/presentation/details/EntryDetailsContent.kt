@@ -1,6 +1,5 @@
 package raito.presentation.details
 
-import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,7 @@ import raito.presentation.reader.chapterTitleWords
 import raito.presentation.recents.NO_PROGRESS
 import raito.presentation.recommendation.RelatedMangaCarousel
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.presentation.core.components.material.ScreenHorizontalPadding
 
 /** Dim level for a hidden chapter row shown via "Show hidden chapters". */
 private const val HIDDEN_CHAPTER_ALPHA = 0.4f
@@ -169,6 +169,8 @@ private fun EntryDetailsSmallContent(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
+    val tabs = rememberEntryDetailsTabs(state)
+
     EntryDetailsScaffold(
         listState = listState,
         snackbarHostState = snackbarHostState,
@@ -196,8 +198,7 @@ private fun EntryDetailsSmallContent(
         if (state.isMerged) mergeSourceChipsItem(state, behavior)
         state.capabilities.mangaRelatedCarousel?.let { relatedCarouselItem(it, nav, topDivider = true) }
         state.capabilities.mangaPagePreviews?.let { pagePreviewsItem(it, nav) }
-        chapterHeaderItem(state, nav)
-        entryChapterItems(state, behavior, chapterSwipeStartAction, chapterSwipeEndAction, nav.onOpenChapter)
+        entryTabbedItems(tabs, state, behavior, chapterSwipeStartAction, chapterSwipeEndAction, nav)
     }
 }
 
@@ -217,6 +218,8 @@ private fun EntryDetailsLargeContent(
         behavior.toggleFavorite()
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
+
+    val tabs = rememberEntryDetailsTabs(state)
 
     EntryDetailsTwoPaneScaffold(
         chapterListState = chapterListState,
@@ -247,8 +250,7 @@ private fun EntryDetailsLargeContent(
         endContent = {
             state.capabilities.mangaRelatedCarousel?.let { relatedCarouselItem(it, nav, topDivider = false) }
             if (state.isMerged) mergeSourceChipsItem(state, behavior)
-            chapterHeaderItem(state, nav)
-            entryChapterItems(state, behavior, chapterSwipeStartAction, chapterSwipeEndAction, nav.onOpenChapter)
+            entryTabbedItems(tabs, state, behavior, chapterSwipeStartAction, chapterSwipeEndAction, nav)
         },
     )
 }
@@ -442,6 +444,36 @@ private fun LazyListScope.chapterHeaderItem(
                 )
             }
         }
+    }
+}
+
+/** The chapter list, or whichever of DropSauce's tabs is open. */
+private fun LazyListScope.entryTabbedItems(
+    tabs: EntryDetailsTabsState,
+    state: EntryDetailsScreenState.Loaded,
+    behavior: EntryDetailsBehavior,
+    chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,
+    chapterSwipeEndAction: LibraryPreferences.ChapterSwipeAction,
+    nav: EntryDetailsNavigation,
+) {
+    entryTabRowItem(tabs)
+    when (tabs.selected) {
+        DetailsTab.CHAPTERS -> {
+            chapterHeaderItem(state, nav)
+            entryChapterItems(state, behavior, chapterSwipeStartAction, chapterSwipeEndAction, nav.onOpenChapter)
+        }
+        DetailsTab.PAGES -> entryPageItems(tabs.pages)
+        DetailsTab.BOOKMARKS -> entryChapterItems(
+            state.copy(
+                chapters = state.chapters.copy(
+                    items = state.chapters.items.filter { it is EntryChapterListItem.Chapter && it.bookmark },
+                ),
+            ),
+            behavior,
+            chapterSwipeStartAction,
+            chapterSwipeEndAction,
+            nav.onOpenChapter,
+        )
     }
 }
 

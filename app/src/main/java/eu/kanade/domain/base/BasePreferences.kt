@@ -41,6 +41,16 @@ class BasePreferences(
 
     val installationId: Preference<String> = preferenceStore.getString(Preference.appStateKey("installation_id"), "")
 
+    // RK: the release notes of an update the person chose to install, shown once the new version first starts
+    val pendingWhatsNewVersion: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("pending_whats_new_version"),
+        "",
+    )
+    val pendingWhatsNewInfo: Preference<String> = preferenceStore.getString(
+        Preference.appStateKey("pending_whats_new_info"),
+        "",
+    )
+
     val skippedAppUpdate: Preference<String> = preferenceStore.getString(
         Preference.appStateKey("skipped_app_update"),
         "",

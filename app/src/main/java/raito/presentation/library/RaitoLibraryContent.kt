@@ -138,7 +138,7 @@ fun RaitoLibraryContent(
     // continue-reading button on covers, single-list parity with the pager; null = hidden
     onClickContinueReading: ((LibraryItem) -> Unit)? = null,
 ) {
-    val isList = displayMode is LibraryDisplayMode.List
+    val isList = displayMode is LibraryDisplayMode.List || displayMode is LibraryDisplayMode.DetailedList
     // Mode-qualified so Compose doesn't recycle a list-row slot as a grid cell when the mode flips.
     val cellContentType = "raito_cell_${displayMode.serialize()}"
     val gridPadding = contentPadding + if (isList) PaddingValues(0.dp) else PaddingValues(horizontal = 14.dp, vertical = 8.dp)

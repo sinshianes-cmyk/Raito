@@ -214,7 +214,7 @@ class App :
 
         // RK: keeps the launcher icon in step with the chosen icon and theme (a cheap read when nothing changed)
         runCatching {
-            eu.kanade.tachiyomi.util.system.AppIconManager.apply(this, uiPreferences.appIcon.get(), uiPreferences.appTheme.get())
+            applyAppIcon()
         }
 
         // RK --> warm the expensive singletons off the critical path, as the old app module did. Posted,
@@ -413,6 +413,19 @@ class App :
 
     override fun onStop(owner: LifecycleOwner) {
         SecureActivityDelegate.onApplicationStopped(this)
+        // RK: follows a light or dark change while the app is out of sight, since a switch can close the task
+        runCatching { applyAppIcon() }
+    }
+
+    // RK
+    private fun applyAppIcon() {
+        val manager = eu.kanade.tachiyomi.util.system.AppIconManager
+        manager.apply(
+            this,
+            uiPreferences.appIcon.get(),
+            uiPreferences.appTheme.get(),
+            manager.look(uiPreferences.themeMode.get(), uiPreferences.themeDarkAmoled.get()),
+        )
     }
 
     override fun getPackageName(): String {

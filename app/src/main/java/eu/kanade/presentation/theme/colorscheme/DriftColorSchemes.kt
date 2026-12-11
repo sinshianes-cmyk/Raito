@@ -5,6 +5,29 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+
+
+private fun contrast(a: Color, b: Color): Float {
+    val l1 = a.luminance()
+    val l2 = b.luminance()
+    return (maxOf(l1, l2) + 0.05f) / (minOf(l1, l2) + 0.05f)
+}
+
+/** The text colour for a fill: white or the ink, whichever reads better on [fill] (the teal accent fails with white). */
+private fun onAccent(fill: Color, ink: Color): Color =
+    if (contrast(Color.White, fill) >= contrast(ink, fill)) Color.White else ink
+
+/** The accent deepened until it holds [minRatio] against [ground], so accent text and rings stay visible on the paper. */
+private fun accentOn(ground: Color, accent: Color, minRatio: Float = 3f): Color {
+    var c = accent
+    var step = 0
+    while (contrast(c, ground) < minRatio && step < 12) {
+        c = lerp(c, Color.Black, 0.08f)
+        step++
+    }
+    return c
+}
 
 /**
  * Raito Drift palettes: a cool, slightly violet paper in the light and a deep ink in the dark, with one
@@ -21,7 +44,7 @@ internal class DriftColorScheme(
         val text = Color(0xFFF3F2F6)
         darkColorScheme(
             primary = accent,
-            onPrimary = Color.White,
+            onPrimary = onAccent(accent, bg),
             primaryContainer = lerp(s2, accent, 0.30f),
             onPrimaryContainer = text,
             inversePrimary = accent,
@@ -63,10 +86,11 @@ internal class DriftColorScheme(
         val surf = Color(0xFFF6F5F3)
         val s2 = Color(0xFFE6E4EA)
         val text = Color(0xFF16151A)
+        val primary = accentOn(surf, accent)
         lightColorScheme(
-            primary = accent,
-            onPrimary = Color.White,
-            primaryContainer = lerp(s2, accent, 0.20f),
+            primary = primary,
+            onPrimary = onAccent(primary, text),
+            primaryContainer = lerp(s2, primary, 0.20f),
             onPrimaryContainer = text,
             inversePrimary = accent,
             secondary = Color(0xFF55535E),
@@ -83,7 +107,7 @@ internal class DriftColorScheme(
             onSurface = text,
             surfaceVariant = Color(0xFFECEAEF),
             onSurfaceVariant = Color(0xFF6D6B77),
-            surfaceTint = accent,
+            surfaceTint = primary,
             inverseSurface = text,
             inverseOnSurface = surf,
             error = Color(0xFFB3261E),

@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AlertDialog
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -33,6 +33,7 @@ fun EntrySourceOptionsDialog(
     onDismiss: () -> Unit,
     /** Offered only where the host can pin a shortcut to the source. */
     onClickShortcut: (() -> Unit)? = null,
+    sourceKey: raito.domain.source.SourceKey? = null,
 ) {
     AlertDialog(
         title = { Text(text = title) },
@@ -62,6 +63,10 @@ fun EntrySourceOptionsDialog(
                             .fillMaxWidth()
                             .padding(vertical = 16.dp),
                     )
+                }
+                // DropSauce's per-source rows, for installed manga sources
+                if (sourceKey is raito.domain.source.SourceKey.Manga) {
+                    raito.presentation.browse.source.MangaSourceOptions(sourceKey.id, onDismiss)
                 }
                 if (showToggleIncognito) {
                     // Worded and drawn as the extension details screen's own incognito switch.

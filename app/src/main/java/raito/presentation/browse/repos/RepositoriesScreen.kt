@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import eu.kanade.presentation.components.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -40,6 +39,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.AlertDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -128,6 +128,7 @@ class RepositoriesScreen(private val url: String? = null) : Screen() {
                                 onOpenWebsite = { card.website?.let(context::openInBrowser) },
                                 onCopy = { context.copyToClipboard(card.address, card.address) },
                                 onRemove = { model.confirmRemove(card) },
+                                onEdit = { model.showEdit(card) },
                                 modifier = Modifier.animateItem(),
                             )
                         }
@@ -203,6 +204,7 @@ private fun RepoCard(
     onOpenWebsite: () -> Unit,
     onCopy: () -> Unit,
     onRemove: () -> Unit,
+    onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     RaitoListCard(onClick = onOpen, modifier = modifier) {
@@ -256,6 +258,7 @@ private fun RepoCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                TextButton(onClick = onEdit) { Text(text = stringResource(MR.strings.action_edit)) }
                 IconButton(onClick = onRemove) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Delete,
@@ -325,7 +328,7 @@ private fun AddRepoDialog(
     onAdd: (String) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    val field = rememberTextFieldState(initialText = dialog.fromLink.orEmpty())
+    val field = rememberTextFieldState(initialText = dialog.fromLink ?: dialog.replacing?.address.orEmpty())
     val address = field.text.toString().trim()
     val alreadyAdded = address in addedAddresses
     // Ready to paste, as Mihon's dialog was; an address a link brought is only read.

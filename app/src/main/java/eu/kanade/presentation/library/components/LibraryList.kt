@@ -18,6 +18,7 @@ import tachiyomi.presentation.core.util.plus
 @Composable
 internal fun LibraryList(
     items: List<LibraryItem>,
+    displayMode: LibraryDisplayMode = LibraryDisplayMode.List, // RK: or DetailedList
     contentPadding: PaddingValues,
     selection: Set<EntryId>, // RK: neutral identity, a manga and a novel can share a row id
     // RK: the row, not its manga, so the caller knows which content type it belongs to
@@ -48,7 +49,7 @@ internal fun LibraryList(
             // RK: one cell for both content types and both library views
             LibraryItemCell(
                 item = libraryItem,
-                displayMode = LibraryDisplayMode.List,
+                displayMode = displayMode,
                 isSelected = libraryItem.entryId in selection,
                 onClick = { onClick(libraryItem) },
                 onLongClick = { onLongClick(libraryItem) },

@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import logcat.LogPriority
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import tachiyomi.core.common.i18n.stringResource
@@ -30,6 +31,7 @@ import tachiyomi.i18n.MR
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
@@ -62,6 +64,40 @@ class CloudflareInterceptor(
             }
         })
     """.trimIndent()
+
+    // RK -->
+    private val replayClient by lazy {
+        OkHttpClient.Builder()
+            .cookieJar(cookieManager)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private fun replayRequest(request: WebResourceRequest): WebResourceResponse? {
+        val builder = Request.Builder().url(request.url.toString())
+        request.requestHeaders.forEach { (key, value) ->
+            val name = key.lowercase()
+            if (name != "x-requested-with" && name != "accept-encoding" && !name.startsWith("sec-ch-ua")) {
+                builder.addHeader(key, value)
+            }
+        }
+        val response = replayClient.newCall(builder.build()).execute()
+        // WebResourceResponse refuses redirects, so WebView handles those itself
+        if (response.code in 300..399) {
+            response.close()
+            return null
+        }
+        val type = response.body.contentType()
+        return WebResourceResponse(
+            type?.let { "${it.type}/${it.subtype}" } ?: "text/html",
+            type?.charset()?.name() ?: "UTF-8",
+            response.code,
+            response.message.ifBlank { "OK" },
+            response.headers.toMap(),
+            response.body.byteStream(),
+        )
+    }
+    // RK <--
 
     override fun shouldIntercept(response: Response): Boolean {
         // Check if Cloudflare anti-bot is on
@@ -144,7 +180,10 @@ class CloudflareInterceptor(
             if (fsActive && flareSolverr.shouldSkipWebView(host)) {
                 return flareSolverr.resolve(flareSolverrUrl, request)
             } else {
-                if (!fsActive && webViewFetcher.serves(fetchRequest)) {
+                // RK: a person's Solve press goes straight to the solver; the WebView fetch has no solver, so
+                //     letting it answer first (or fail first) is what made the button give up without trying.
+                val forcedSolve = request.tag(ForceTurnstileSolve::class.java) != null
+                if (!fsActive && !forcedSolve && webViewFetcher.serves(fetchRequest)) {
                     when (val outcome = webViewFetcher.fetch(chain, fetchRequest)) {
                         is WebViewFetcher.Outcome.Served -> return served(chain, outcome.response)
                         // As a failed solve, so the caller can still offer the blocked page to open.
@@ -353,6 +392,18 @@ class CloudflareInterceptor(
             }
 
             webview.webViewClient = object : WebViewClient() {
+                // RK: for opted-in hosts the page itself is fetched by OkHttp, without WebView's own headers
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): WebResourceResponse? {
+                    val replay = request.method == "GET" &&
+                        request.isForMainFrame &&
+                        request.url.host == challengeHost &&
+                        challengeHost in networkPreferences.replayChallengeHosts.get()
+                    return if (replay) runCatching { replayRequest(request) }.getOrNull() else null
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     // RK: the challenged page, not the request URL. With the solver running, a fresh
                     //     cf_clearance is not proof of anything: Cloudflare hands one out on a challenge
