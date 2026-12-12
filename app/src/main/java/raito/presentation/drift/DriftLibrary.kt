@@ -1,5 +1,6 @@
 package raito.presentation.drift
 
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.layout.statusBars
 
@@ -414,6 +415,7 @@ private fun DriftGridCard(
                             rotationY = (0.5f - phase.value) * 6f
                         }
                         .shadow(16.dp, posterShape, ambientColor = Color.Black, spotColor = Color.Black)
+                        .themeDecor("card") // RK
                         .clip(posterShape)
                         .drawWithContent {
                             drawContent()
@@ -600,6 +602,7 @@ private fun DriftScene(
                             rotationY = (0.5f - phase.value) * 8f
                         }
                         .shadow(30.dp, posterShape, ambientColor = Color.Black, spotColor = Color.Black)
+                        .themeDecor("card") // RK
                         .clip(posterShape)
                         .drawWithContent {
                             drawContent()

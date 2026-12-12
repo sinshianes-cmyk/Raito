@@ -1,5 +1,6 @@
 package raito.presentation.drift
 
+import tachiyomi.presentation.core.theme.themeDecor
 import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.animation.core.LinearEasing
@@ -139,7 +140,8 @@ internal fun DriftTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 14.dp)
+            .themeDecor("topBar"), // RK
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(

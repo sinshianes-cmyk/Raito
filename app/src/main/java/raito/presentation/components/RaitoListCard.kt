@@ -1,5 +1,6 @@
 package raito.presentation.components
 
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,7 @@ fun RaitoListCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().themeDecor("card"), // RK
         // DropSauce tile: flat surfaceContainer block, 20dp corners, no outline
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

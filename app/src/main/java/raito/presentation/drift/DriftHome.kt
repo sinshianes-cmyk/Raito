@@ -1,5 +1,8 @@
 package raito.presentation.drift
 
+import androidx.compose.runtime.collectAsState
+import raito.theme.RemoteThemeStore
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -214,14 +217,21 @@ private fun DriftIsland(
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = driftShape(30)
+    val remote by RemoteThemeStore.active.collectAsState() // RK: the live theme's navBar settings
+    val spec = remote?.navBar
+    val shape = spec?.radius?.let { RoundedCornerShape(it) } ?: driftShape(30)
     val primary = MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier
             .width((158 + 46 * labels.size).dp)
-            .height(60.dp)
+            .height(maxOf(60, spec?.height ?: 60).dp)
+            .themeDecor("navBar")
             .driftGlass(shape)
-            .border(1.5.dp, primary.copy(alpha = 0.6f), shape)
+            .then(spec?.container?.let { Modifier.background(it, shape) } ?: Modifier)
+            .then(
+                (spec?.borderWidth ?: 1.5f).takeIf { it > 0f }
+                    ?.let { Modifier.border(it.dp, spec?.border ?: primary.copy(alpha = 0.6f), shape) } ?: Modifier,
+            )
             .padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

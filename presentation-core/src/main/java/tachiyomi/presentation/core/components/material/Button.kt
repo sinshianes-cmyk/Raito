@@ -1,5 +1,6 @@
 package tachiyomi.presentation.core.components.material
 
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.BorderStroke
@@ -104,7 +105,7 @@ fun Button(
 
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.themeDecor("button"), // RK
         onLongClick = onLongClick,
         shape = shape,
         color = containerColor,

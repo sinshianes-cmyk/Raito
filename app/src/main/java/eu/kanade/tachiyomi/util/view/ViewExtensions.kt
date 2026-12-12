@@ -20,6 +20,10 @@ import eu.kanade.presentation.theme.TachiyomiTheme
 import exh.debug.LocalCoverImagesHidden
 import exh.debug.rememberCoverImagesHidden
 import mihon.app.di.appGraph
+import androidx.compose.foundation.layout.Box // RK
+import raito.theme.ThemeEffectsOverlay // RK
+import raito.theme.ThemeSplashOverlay // RK
+import raito.theme.ThemeUpdateOverlay // RK
 
 inline fun ComponentActivity.setComposeContent(
     parent: CompositionContext? = null,
@@ -33,7 +37,12 @@ inline fun ComponentActivity.setComposeContent(
                 LocalMetroViewModelFactory provides appGraph.viewModelFactory,
                 LocalCoverImagesHidden provides rememberCoverImagesHidden(), // RK: the debug menu's hidden covers
             ) {
-                content()
+                Box { // RK: seasonal particles above the whole screen
+                    content()
+                    ThemeEffectsOverlay()
+                    ThemeUpdateOverlay()
+                    ThemeSplashOverlay()
+                }
             }
         }
     }

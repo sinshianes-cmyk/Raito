@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.ui.zIndex
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
@@ -271,6 +273,7 @@ object HomeScreen : Screen() {
                         if (tabNavigator.current == LibraryTab) {
                             ContinueReadingFab(
                                 Modifier
+                                    .zIndex(1f)
                                     .align(androidx.compose.ui.Alignment.BottomEnd)
                                     .padding(end = 16.dp, bottom = 16.dp),
                             )
@@ -328,7 +331,8 @@ object HomeScreen : Screen() {
                             ContinueReadingFab(
                                 Modifier
                                     .align(androidx.compose.ui.Alignment.BottomEnd)
-                                    .padding(end = 16.dp, bottom = (if (barShown) barHeight else 0.dp) + 16.dp),
+                                    .padding(end = 16.dp, bottom = (if (barShown) barHeight else 0.dp) + 16.dp)
+                                    .themeDecor("button"), // RK
                             )
                         }
                         androidx.compose.animation.AnimatedVisibility(

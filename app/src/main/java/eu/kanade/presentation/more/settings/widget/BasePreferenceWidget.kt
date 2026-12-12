@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.widget
 
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -52,6 +53,7 @@ internal fun BasePreferenceWidget(
     val sidePadding = if (inCard) 16.dp else PrefsHorizontalPadding
     Row(
         modifier = modifier
+            .then(if (inCard) Modifier.themeDecor("card") else Modifier) // RK
             .highlightBackground(highlighted)
             .sizeIn(minHeight = minHeight)
             .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })

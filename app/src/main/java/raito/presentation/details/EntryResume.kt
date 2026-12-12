@@ -1,5 +1,6 @@
 package raito.presentation.details
 
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ fun DriftContinueButton(resume: EntryResume, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
+            .themeDecor("button") // RK
             .clip(shape)
             .background(fill)
             .clickable(onClick = resume.onClick)

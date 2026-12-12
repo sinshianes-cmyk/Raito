@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library.components
 
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -274,6 +275,7 @@ internal fun MangaGridCover(
 ) {
     Box(
         modifier = modifier
+            .themeDecor("card") // RK
             .fillMaxWidth()
             .aspectRatio(MangaCover.Grid.ratio),
     ) {

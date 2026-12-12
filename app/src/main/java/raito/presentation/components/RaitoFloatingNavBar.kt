@@ -1,5 +1,8 @@
 package raito.presentation.components
 
+import androidx.compose.runtime.collectAsState
+import raito.theme.RemoteThemeStore
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -52,6 +55,9 @@ fun RaitoFloatingNavBar(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val remote by RemoteThemeStore.active.collectAsState() // RK: the live theme's navBar settings
+    val spec = remote?.navBar
+    val shape = spec?.radius?.let { RoundedCornerShape(it) } ?: BarShape
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -60,18 +66,17 @@ fun RaitoFloatingNavBar(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            modifier = Modifier.wrapContentWidth(),
-            shape = BarShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 6.dp,
-            border = BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
+            modifier = Modifier.wrapContentWidth().themeDecor("navBar"),
+            shape = shape,
+            color = spec?.container ?: MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = (spec?.elevation ?: 6).dp,
+            border = (spec?.borderWidth ?: 1f).takeIf { it > 0f }?.let {
+                BorderStroke(it.dp, spec?.border ?: MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            },
         ) {
             Row(
                 modifier = Modifier
-                    .heightIn(min = 64.dp)
+                    .heightIn(min = (spec?.height ?: 64).dp)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -93,20 +98,23 @@ fun RaitoFloatingNavItem(
     alwaysShowLabel: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val selectedContainer = scheme.secondaryContainer
-    val selectedContent = scheme.onSecondaryContainer
+    val remote by RemoteThemeStore.active.collectAsState() // RK
+    val spec = remote?.navBar
+    val showLabel = spec?.alwaysShowLabels ?: alwaysShowLabel
+    val selectedContainer = spec?.selected ?: scheme.secondaryContainer
+    val selectedContent = spec?.selectedContent ?: scheme.onSecondaryContainer
     val container by animateColorAsState(
         if (selected) selectedContainer else selectedContainer.copy(alpha = 0f),
         label = "navItemContainer",
     )
     val content by animateColorAsState(
-        if (selected) selectedContent else scheme.onSurfaceVariant,
+        if (selected) selectedContent else spec?.content ?: scheme.onSurfaceVariant,
         label = "navItemContent",
     )
     Row(
         modifier = Modifier
             .height(48.dp)
-            .clip(BarShape)
+            .clip(spec?.radius?.let { RoundedCornerShape(it) } ?: BarShape)
             .animateContentSize(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow))
             .background(container)
             .combinedClickable(onClick = { if (selected) onReselect() else onClick() })
@@ -120,14 +128,14 @@ fun RaitoFloatingNavItem(
         val iconContent: @Composable () -> Unit = {
             Icon(
                 painter = icon,
-                contentDescription = if (selected || alwaysShowLabel) null else label,
+                contentDescription = if (selected || showLabel) null else label,
                 tint = content,
                 modifier = Modifier.size(24.dp),
             )
         }
         if (badge != null) BadgedBox(badge = { badge() }, content = { iconContent() }) else iconContent()
         AnimatedVisibility(
-            visible = selected || alwaysShowLabel,
+            visible = selected || showLabel,
             enter = expandHorizontally() + fadeIn(),
             exit = shrinkHorizontally() + fadeOut(),
         ) {

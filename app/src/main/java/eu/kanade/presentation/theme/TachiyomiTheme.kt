@@ -17,6 +17,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.collectAsState as collectFlowAsState // RK
+import raito.theme.RemoteThemeStore // RK
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -95,7 +97,8 @@ fun TachiyomiTheme(
     typography: Typography = RaitoTypography, // RK
     content: @Composable () -> Unit,
 ) {
-    if (seedColor == null) {
+    val remote by RemoteThemeStore.active.collectFlowAsState() // RK: a theme can switch cover colours off
+    if (seedColor == null || remote?.coverColors == false) {
         TachiyomiTheme(appTheme = null, amoled = amoled, content = content)
     } else {
         val context = LocalContext.current
@@ -133,7 +136,7 @@ fun AppDisplayScale(content: @Composable () -> Unit) {
     val libraryBadge by badgePref.collectAsState()
     val percent by scalePref.collectAsState()
     val base = context.resources.displayMetrics.density
-    val fontScale = context.resources.configuration.fontScale
+    val fontScale = context.resources.configuration.fontScale * (RemoteThemeStore.active.collectFlowAsState().value?.textScale ?: 1f) // RK
     CompositionLocalProvider(
         LocalDensity provides Density(density = base * percent / 100f * BASE_UI_SCALE, fontScale = fontScale),
         eu.kanade.presentation.browse.components.LocalShowLibraryBadge provides libraryBadge,
@@ -156,22 +159,57 @@ private fun BaseTachiyomiTheme(
 ) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
+    val remote by RemoteThemeStore.active.collectFlowAsState() // RK: online theme, null = the app's own
     CompositionLocalProvider(LocalDrift provides appTheme.drift) { // RK
         MaterialExpressiveTheme(
-            colorScheme = remember(appTheme, isDark, isAmoled) {
-                getThemeColorScheme(
+            colorScheme = remember(appTheme, isDark, isAmoled, remote) {
+                val base = getThemeColorScheme(
                     context = context,
                     appTheme = appTheme,
                     isDark = isDark,
                     isAmoled = isAmoled,
                 )
+                remote?.let { r ->
+                    // The event restyles the user's own M3 or Drift theme while it runs; pure-black (AMOLED) stays black
+                    val roles = if (isDark) r.dark else r.light
+                    base.withRemote(if (isDark && isAmoled) roles - "background" - "surface" else roles)
+                } ?: base // RK
             },
-            shapes = if (appTheme.drift) DriftShapes else DropSauceShapes, // RK
+            shapes = remote?.takeIf { it.shapes.isNotEmpty() && !appTheme.drift }?.let { r -> // RK
+                DropSauceShapes.let { d ->
+                    Shapes(
+                        extraSmall = RoundedCornerShape((r.shapes["extraSmall"] ?: 4).dp),
+                        small = RoundedCornerShape((r.shapes["small"] ?: 8).dp),
+                        medium = RoundedCornerShape((r.shapes["medium"] ?: 16).dp),
+                        large = RoundedCornerShape((r.shapes["large"] ?: 24).dp),
+                        extraLarge = RoundedCornerShape((r.shapes["extraLarge"] ?: 28).dp),
+                    )
+                }
+            } ?: if (appTheme.drift) DriftShapes else DropSauceShapes, // RK
             typography = if (appTheme.drift) DriftTypography else RaitoTypography, // RK
             content = content,
         )
     }
 }
+
+// RK --> overlay only the roles the theme set; everything else keeps the app's value
+private fun ColorScheme.withRemote(o: Map<String, Color>): ColorScheme = copy(
+    primary = o["primary"] ?: primary, onPrimary = o["onPrimary"] ?: onPrimary,
+    primaryContainer = o["primaryContainer"] ?: primaryContainer, onPrimaryContainer = o["onPrimaryContainer"] ?: onPrimaryContainer,
+    secondary = o["secondary"] ?: secondary, onSecondary = o["onSecondary"] ?: onSecondary,
+    secondaryContainer = o["secondaryContainer"] ?: secondaryContainer, onSecondaryContainer = o["onSecondaryContainer"] ?: onSecondaryContainer,
+    tertiary = o["tertiary"] ?: tertiary, onTertiary = o["onTertiary"] ?: onTertiary,
+    tertiaryContainer = o["tertiaryContainer"] ?: tertiaryContainer, onTertiaryContainer = o["onTertiaryContainer"] ?: onTertiaryContainer,
+    background = o["background"] ?: background, onBackground = o["onBackground"] ?: onBackground,
+    surface = o["surface"] ?: surface, onSurface = o["onSurface"] ?: onSurface,
+    surfaceVariant = o["surfaceVariant"] ?: surfaceVariant, onSurfaceVariant = o["onSurfaceVariant"] ?: onSurfaceVariant,
+    surfaceContainerLowest = o["surfaceContainerLowest"] ?: surfaceContainerLowest, surfaceContainerLow = o["surfaceContainerLow"] ?: surfaceContainerLow,
+    surfaceContainer = o["surfaceContainer"] ?: surfaceContainer, surfaceContainerHigh = o["surfaceContainerHigh"] ?: surfaceContainerHigh,
+    surfaceContainerHighest = o["surfaceContainerHighest"] ?: surfaceContainerHighest,
+    outline = o["outline"] ?: outline, outlineVariant = o["outlineVariant"] ?: outlineVariant,
+    error = o["error"] ?: error, onError = o["onError"] ?: onError,
+)
+// RK <--
 
 // DropSauce corner tokens: small 8, medium 16, large 24, extraLarge 28
 private val DropSauceShapes = Shapes(

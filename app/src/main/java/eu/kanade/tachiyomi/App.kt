@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi
 
+import raito.theme.remoteDecor
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Application
@@ -182,6 +183,8 @@ class App :
         // After the handler is installed, so a failure building the graph reaches CrashActivity
         // rather than dying on the platform handler.
         graph.inject(this)
+        raito.theme.RemoteThemeStore.init(this) // RK: online themes
+        tachiyomi.presentation.core.theme.ThemeDecorHook.decorate = { m, slot -> m.then(androidx.compose.ui.Modifier.remoteDecor(slot)) } // RK
         // RK <--
 
         // TLS 1.3 support for Android < 10

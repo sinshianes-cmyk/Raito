@@ -1,5 +1,7 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.ui.zIndex
+import tachiyomi.presentation.core.theme.themeDecor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -151,7 +153,7 @@ fun AppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier.zIndex(1f).themeDecor("topBar"), // RK
     ) {
         TopAppBar(
             navigationIcon = {
