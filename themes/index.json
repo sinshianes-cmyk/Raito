@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "force": null,
+  "force": "seasonal.christmas",
   "themes": [
     {
       "id": "raito.halloween",
@@ -57,6 +57,76 @@
       "version": "1.0.0",
       "url": "raito.valentine.rose.raito-theme",
       "sha256": "39029d53184e81137fbe91460a2b760cced267a98e4e358907688943955c57c1"
+    },
+    {
+      "id": "raito.midnight",
+      "name": "Midnight Violet",
+      "version": "1.0.0",
+      "url": "raito.midnight.raito-theme",
+      "sha256": "576d3fa7282a220b31d7959e748a4e15e29b706010c7cfe12ebe700c6ea0b938"
+    },
+    {
+      "id": "raito.ocean",
+      "name": "Ocean Deep",
+      "version": "1.0.0",
+      "url": "raito.ocean.raito-theme",
+      "sha256": "824b129b699c40be515ea6bf0b1b4bea9c6eca696a1d119faf1b6ec3c22fe6ad"
+    },
+    {
+      "id": "raito.forest",
+      "name": "Forest Moss",
+      "version": "1.0.0",
+      "url": "raito.forest.raito-theme",
+      "sha256": "d2f3b620b4e5cfe68baa9dbac10adec0afb2a0387c6d7529f6c00bdcb43e3e04"
+    },
+    {
+      "id": "raito.ember",
+      "name": "Sunset Ember",
+      "version": "1.0.0",
+      "url": "raito.ember.raito-theme",
+      "sha256": "be4645b178b1c845c3bff12989ad10aabe76026ba9c448a8244adfc1f06bab5d"
+    },
+    {
+      "id": "raito.ink",
+      "name": "Mono Ink",
+      "version": "1.0.0",
+      "url": "raito.ink.raito-theme",
+      "sha256": "b8834710eccdfba5632395af0804ac619b049f65f2384a75ac18de9e42e2f0f8"
+    },
+    {
+      "id": "raito.rose",
+      "name": "Rose Quartz",
+      "version": "1.0.0",
+      "url": "raito.rose.raito-theme",
+      "sha256": "15ed5a7c4af34c0f53cc6089fea77adcd720e6da2ea29f0df98c45f84d04ae80"
+    },
+    {
+      "id": "seasonal.christmas",
+      "name": "Christmas",
+      "version": "1.0.0",
+      "url": "seasonal.christmas.raito-theme",
+      "sha256": "f44e2dc6455fbd218f6e2ad896c2a32bf51e5f9dba6d06b0f5e5db0fb1aff316"
+    },
+    {
+      "id": "seasonal.halloween",
+      "name": "Halloween",
+      "version": "1.0.0",
+      "url": "seasonal.halloween.raito-theme",
+      "sha256": "23f4e1203cb24813dd073eff9212536fbd62e5d54c08510f53ec808b8a4cd410"
+    },
+    {
+      "id": "seasonal.ramadan",
+      "name": "Ramadan",
+      "version": "1.0.0",
+      "url": "seasonal.ramadan.raito-theme",
+      "sha256": "bdc0a395dfdabaa5c0669e7202be4311f3b9d162fe1f1003f169385597c03a5d"
+    },
+    {
+      "id": "seasonal.valentine",
+      "name": "Valentine",
+      "version": "1.0.0",
+      "url": "seasonal.valentine.raito-theme",
+      "sha256": "a1a1ea16f59999b016ef5db315cffe47cd892e0269df8c428c49c6ac33d2912a"
     }
   ]
 }
