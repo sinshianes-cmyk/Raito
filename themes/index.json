@@ -1,13 +1,62 @@
 {
   "schema": 1,
-  "force": null,
+  "force": "raito.christmas",
   "themes": [
     {
       "id": "raito.halloween",
       "name": "Halloween",
       "version": "1.0.0",
       "url": "raito.halloween.raito-theme",
-      "sha256": "ac41dca990fd5c0859922feaaa113a055b86326a5fe426eac5d55e898b824cc6"
+      "sha256": "7a9b4d3b9722d617330986dbfa783a30bebf0a842bec976ea572bda0974ea0eb"
+    },
+    {
+      "id": "raito.christmas",
+      "name": "Christmas",
+      "version": "1.0.0",
+      "url": "raito.christmas.raito-theme",
+      "sha256": "f797320e601fc8a080952022f3c1a7b6bef036dc765bdccd9cabeadd7b23054f"
+    },
+    {
+      "id": "raito.ramadan",
+      "name": "Ramadan",
+      "version": "1.0.0",
+      "url": "raito.ramadan.raito-theme",
+      "sha256": "e5cc363e345378f788c16b0a515d4018e1c54d89b67d09b6a8669e41942ee16a"
+    },
+    {
+      "id": "raito.valentine",
+      "name": "Valentine",
+      "version": "1.0.0",
+      "url": "raito.valentine.raito-theme",
+      "sha256": "70785cb96b04889228aee33f8799da0a21e665cd294c80b8151a07b2d9251980"
+    },
+    {
+      "id": "raito.christmas.frost",
+      "name": "Christmas · Frost",
+      "version": "1.0.0",
+      "url": "raito.christmas.frost.raito-theme",
+      "sha256": "812f495ef4373750cbaa537a1dd8767e9f20d8de1c13d9e5c9312a2d9d7e2947"
+    },
+    {
+      "id": "raito.halloween.neon",
+      "name": "Halloween · Neon",
+      "version": "1.0.0",
+      "url": "raito.halloween.neon.raito-theme",
+      "sha256": "c9b5ddf8ff0667f147b43b8b90e2643561e895c820bc1ca2be8a3119fd957df8"
+    },
+    {
+      "id": "raito.ramadan.night",
+      "name": "Ramadan · Night",
+      "version": "1.0.0",
+      "url": "raito.ramadan.night.raito-theme",
+      "sha256": "9706cba506b88f32ad28009497d728a34f564850a3df616ba005bbe22f77bf67"
+    },
+    {
+      "id": "raito.valentine.rose",
+      "name": "Valentine · Rose",
+      "version": "1.0.0",
+      "url": "raito.valentine.rose.raito-theme",
+      "sha256": "39029d53184e81137fbe91460a2b760cced267a98e4e358907688943955c57c1"
     }
   ]
 }
