@@ -1,5 +1,13 @@
 {
   "schema": 1,
-  "force": "raito.christmas",
-  "themes": []
+  "force": "raito.halloween",
+  "themes": [
+    {
+      "id": "raito.halloween",
+      "name": "Halloween",
+      "version": "1.0.0",
+      "url": "raito.halloween.raito-theme",
+      "sha256": "ac41dca990fd5c0859922feaaa113a055b86326a5fe426eac5d55e898b824cc6"
+    }
+  ]
 }
