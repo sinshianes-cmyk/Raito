@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "force": null,
+  "force": "raito.ramadan",
   "themes": [
     {
       "id": "raito.halloween",
@@ -21,7 +21,7 @@
       "name": "Ramadan",
       "version": "1.0.0",
       "url": "raito.ramadan.raito-theme",
-      "sha256": "e5cc363e345378f788c16b0a515d4018e1c54d89b67d09b6a8669e41942ee16a"
+      "sha256": "6dc93a410b4a25cba095557d79c2a599628ce28d895b11c3650d8d1d7ff037fa"
     },
     {
       "id": "raito.valentine",
