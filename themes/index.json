@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "force": null,
+  "force": "seasonal.ramadan",
   "themes": [
     {
       "id": "raito.halloween",
@@ -117,9 +117,9 @@
     {
       "id": "seasonal.ramadan",
       "name": "Ramadan",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "url": "seasonal.ramadan.raito-theme",
-      "sha256": "bdc0a395dfdabaa5c0669e7202be4311f3b9d162fe1f1003f169385597c03a5d"
+      "sha256": "232a6c240743c5d8167220c0dc1c330664becd386520a4569fe27c9af8a4297e"
     },
     {
       "id": "seasonal.valentine",
