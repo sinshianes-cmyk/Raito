@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "force": null,
+  "force": "seasonal.ramadan",
   "themes": [
     {
       "id": "raito.halloween",
